@@ -49,7 +49,6 @@
             Trung Đoàn 28 • Hệ Thống Đăng Ký Thăm Quân Nhân
           </h1>
           <p class="text-xs text-green-100 flex items-center gap-2">
-            <span>Phân quyền đa cấp: Trung đoàn → Tiểu đoàn → Đại đội</span>
             <span id="connBadge" class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/30 text-yellow-200 border border-yellow-400/50">
               ● Chế độ Demo (Offline)
             </span>
@@ -82,7 +81,7 @@
         <div class="lg:col-span-7 card rounded-2xl p-5 sm:p-6">
           <div class="flex items-center justify-between border-b border-slate-200 pb-3 mb-4">
             <h2 class="text-lg font-extrabold text-green-900 uppercase">Phiếu Đăng Ký Thăm Quân Nhân</h2>
-            <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-green-100 text-green-800">🔒 Bảo mật AES-256-GCM</span>
+            
           </div>
 
           <form id="visitForm" onsubmit="submitVisit(event)" class="space-y-4">
@@ -194,14 +193,7 @@
             </div>
           </div>
 
-          <div class="card rounded-2xl p-5 bg-amber-50/70 border-amber-200">
-            <h3 class="text-sm font-extrabold text-amber-900 mb-2">📌 Quy định khi vào thăm quân nhân</h3>
-            <ul class="text-xs text-amber-950 space-y-1.5 list-disc pl-4">
-              <li>Mang theo CCCD gốc để đối chiếu tại cổng gác Trung đoàn 28.</li>
-              <li>Xuất trình mã phiếu điện tử (E-Ticket) có mã QR đã được cán bộ duyệt.</li>
-              <li>Không mang rượu bia, chất kích thích, thiết bị bay hoặc vật cấm vào doanh trại.</li>
-            </ul>
-          </div>
+
         </div>
       </div>
     </section>
@@ -212,7 +204,7 @@
         <div class="text-center mb-5">
           <div class="w-14 h-14 mx-auto rounded-full army-camo-bg flex items-center justify-center text-2xl mb-2 border-2 border-yellow-400">🛡</div>
           <h2 class="text-lg font-extrabold text-green-900 uppercase">Đăng Nhập Cán Bộ / Vệ Binh</h2>
-          <p class="text-xs text-slate-500 mt-1">Phân quyền tự động theo cấp Trung đoàn / Tiểu đoàn / Đại đội / Vệ binh</p>
+          
         </div>
         <form onsubmit="doLogin(event)" class="space-y-4">
           <div>
@@ -225,13 +217,7 @@
           </div>
           <button type="submit" class="w-full army-camo-btn py-2.5 rounded-xl font-bold text-sm">Đăng Nhập</button>
         </form>
-        <div class="mt-4 p-3 rounded-xl bg-slate-50 border border-slate-200 text-[11px] text-slate-600">
-          <strong>Tài khoản mẫu (mật khẩu: 123456):</strong><br/>
-          • Trung đoàn 28: <code>admin_e28</code><br/>
-          • Tiểu đoàn: <code>chihuy_d1</code>, <code>chihuy_d2</code>, <code>chihuy_d3</code><br/>
-          • Đại đội: <code>c3d1</code> (Đại đội 3, Tiểu đoàn 1), <code>c1d1</code>, <code>c2d1</code><br/>
-          • Vệ binh cổng: <code>vebinh_e28</code>
-        </div>
+
       </div>
 
       <div id="officerDashboard" class="hidden space-y-6">
@@ -285,7 +271,7 @@
                 <input id="filterSearch" oninput="renderVisitsTable()" type="text" placeholder="Tìm tên QN / khách / mã..." class="rounded-xl border border-slate-300 px-3 py-2 text-xs" />
               </div>
             </div>
-            <div class="mt-4 p-3 rounded-xl bg-green-50 border border-green-200 text-xs text-green-900" id="roleScopeInfo"></div>
+            <div id="roleScopeInfo" class="hidden"></div>
           </div>
         </div>
 
@@ -321,7 +307,7 @@
         <div class="card rounded-2xl p-5 flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 class="text-base font-extrabold text-green-900 uppercase">Quản Lý Quân Số & Import/Export Excel</h2>
-            <p class="text-xs text-slate-500">Mẫu 7 cột: Họ và tên | Ngày tháng năm sinh | Cấp bậc | Chức vụ | Đơn vị | Quê quán | Bố mẹ</p>
+            
           </div>
           <div class="flex flex-wrap gap-2">
             <button onclick="downloadSoldierTemplate()" class="text-xs bg-slate-700 hover:bg-slate-800 text-white px-3 py-2 rounded-lg font-bold">📄 Tải File Mẫu Excel</button>
@@ -354,7 +340,7 @@
           <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
             <div>
               <h3 class="text-sm font-extrabold text-green-900 uppercase">Danh Sách Quân Nhân Theo Đơn Vị</h3>
-              <p class="text-[11px] text-slate-500">Chọn vào từng đơn vị để mở danh sách chi tiết (tránh hiển thị tràn màn hình khi quân số lớn).</p>
+              
             </div>
             <div class="flex flex-wrap items-center gap-2">
               <input id="soldierSearchInput" oninput="renderSoldiersTable()" type="text" placeholder="Tìm nhanh tên / quê quán..." class="rounded-lg border border-slate-300 px-3 py-1.5 text-xs w-52" />
@@ -396,7 +382,7 @@
         <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
           <div>
             <h2 class="text-base font-extrabold text-green-900 uppercase">Thêm / Sửa Đơn Vị (Tiểu đoàn & Đại đội)</h2>
-            <p class="text-xs text-slate-500">Dữ liệu tự động đồng bộ vào dropdown đăng ký thăm của thân nhân và sheet <code>CauHinh_DonVi</code>.</p>
+            
           </div>
           <button type="button" onclick="resetUnitForm()" class="text-xs bg-slate-200 hover:bg-slate-300 px-3 py-1.5 rounded-lg font-bold">↺ Làm mới form</button>
         </div>
@@ -457,7 +443,7 @@
         <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
           <div>
             <h2 class="text-base font-extrabold text-green-900 uppercase">Thêm / Sửa Tài Khoản Cán Bộ (Nhiều Admin / Đơn Vị)</h2>
-            <p class="text-xs text-slate-500">Mỗi đơn vị (Đại đội, Tiểu đoàn, Trung đoàn 28) có thể tạo nhiều tài khoản cán bộ với SĐT Zalo riêng.</p>
+            
           </div>
           <button type="button" onclick="resetUserForm()" class="text-xs bg-slate-200 hover:bg-slate-300 px-3 py-1.5 rounded-lg font-bold">↺ Làm mới form</button>
         </div>
@@ -508,7 +494,7 @@
       <div class="max-w-lg mx-auto card rounded-2xl p-5 space-y-4">
         <div class="text-center">
           <h2 class="text-base font-extrabold text-green-900 uppercase">📷 Quét Mã QR Thân Nhân Vào Cổng</h2>
-          <p class="text-xs text-slate-500">Dùng camera điện thoại hoặc nhập mã phiếu thủ công để kiểm tra & báo Zalo cho đơn vị</p>
+          
         </div>
         <div id="qrReader" class="w-full rounded-xl overflow-hidden border border-slate-300 bg-black/5"></div>
         <div class="flex gap-2">
@@ -545,10 +531,7 @@
         <h3 class="font-extrabold text-green-900">⚙ Cấu Hình CSDL & Két Sắt Mã Hóa AES-256-GCM</h3>
         <button onclick="closeConfigModal()" class="text-slate-400 hover:text-slate-700 font-bold text-lg">✕</button>
       </div>
-      <p class="text-xs text-slate-600">
-        Dán đường dẫn Web App URL từ file <code>Ma.gs</code> để đồng bộ với Google Sheet <code>CSDL_ThamQuanNhan_TrungDoan28</code>.
-        Để trống sẽ chạy chế độ <strong>Demo Offline (LocalStorage)</strong>.
-      </p>
+
       <div class="space-y-3">
         <div>
           <label class="block text-xs font-bold text-slate-700 mb-1">Google Apps Script Web App URL</label>
@@ -557,7 +540,7 @@
         <div>
           <label class="block text-xs font-bold text-slate-700 mb-1">🔒 Khóa bí mật Két sắt AES-256-GCM (tùy chọn)</label>
           <input id="aesKeyInput" type="password" placeholder="Nhập khóa mã hóa dữ liệu nhạy cảm (CCCD/SĐT)..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs" />
-          <p class="text-[10px] text-slate-500 mt-1">Khi bật khóa, trường <code>PayloadMaHoa</code> sẽ được mã hóa AES-256-GCM trước khi gửi lên Google Sheets.</p>
+          
         </div>
       </div>
       <div class="flex justify-end gap-2">
@@ -580,7 +563,7 @@
   <div id="toastBox" class="hidden fixed bottom-5 right-5 z-[70] bg-green-900 text-yellow-200 px-4 py-2.5 rounded-xl shadow-xl border border-yellow-400/60 text-xs font-bold"></div>
 
   <footer class="text-center text-[11px] text-slate-500 py-4 border-t border-slate-200 bg-white">
-    Hệ thống Quản lý & Đăng ký Thăm Quân Nhân • <strong>Trung Đoàn 28</strong> • Phân quyền đa cấp, QR Cổng, Zalo & AES-256-GCM
+    <strong>Trung Đoàn 28</strong>
   </footer>
 
   <script>
@@ -1166,9 +1149,10 @@
         : '<p class="text-slate-500 italic">Tất cả quân nhân đều có lượt thăm gần đây.</p>';
     }
 
-    async function refreshDashboard() {
+    async function refreshDashboard(silent = false) {
+      renderDashboardUI();
       if (state.gasUrl && state.auth) {
-        showLoading('Đang đồng bộ dữ liệu...', 'Đang tải danh sách phiếu thăm và quân số...');
+        if (!silent) showLoading('Đang đồng bộ dữ liệu...');
         let res;
         try {
           res = await fetch(state.gasUrl, {
@@ -1176,16 +1160,20 @@
             body: JSON.stringify({ action: 'getDashboardData', auth: state.auth })
           }).then(r => r.json());
         } finally {
-          hideLoading();
+          if (!silent) hideLoading();
         }
-        if (res.ok) {
+        if (res && res.ok) {
           state.units = res.units;
           state.visits = res.visits;
           state.soldiers = res.soldiers;
+          saveLocal();
           populateBattalionSelects();
+          renderDashboardUI();
         }
       }
+    }
 
+    function renderDashboardUI() {
       const myVisits = state.visits.filter(isAllowed);
       const mySoldiers = state.soldiers.filter(isAllowed);
 
@@ -1274,12 +1262,12 @@
           hideLoading();
         }
         if (!res.ok) return alert(res.error);
-      } else {
-        const item = state.visits.find(v => v.MaPhieu === maPhieu);
-        if (item) item.TrangThai = status;
-        saveLocal();
       }
-      await refreshDashboard();
+      const item = state.visits.find(v => v.MaPhieu === maPhieu);
+      if (item) item.TrangThai = status;
+      saveLocal();
+      renderDashboardUI();
+      showToast('Đã cập nhật trạng thái phiếu!');
     }
 
     function renderChart(myVisits) {
@@ -1419,12 +1407,12 @@
           hideLoading();
         }
         if (!res.ok) return alert(res.error);
-      } else {
-        state.soldiers.unshift(s);
-        saveLocal();
       }
+      state.soldiers.unshift(s);
+      saveLocal();
       e.target.reset();
-      await refreshDashboard();
+      renderDashboardUI();
+      showToast('Đã thêm quân nhân!');
     }
 
     async function deleteSoldier(maQN) {
@@ -1441,11 +1429,11 @@
           hideLoading();
         }
         if (!res.ok) return alert(res.error);
-      } else {
-        state.soldiers = state.soldiers.filter(s => s.MaQN !== maQN);
-        saveLocal();
       }
-      await refreshDashboard();
+      state.soldiers = state.soldiers.filter(s => s.MaQN !== maQN);
+      saveLocal();
+      renderDashboardUI();
+      showToast('Đã xóa quân nhân!');
     }
 
     function downloadSoldierTemplate() {
@@ -1634,7 +1622,7 @@
       };
       if (!unit.MaDonVi || !unit.TenDonVi) return;
       if (state.gasUrl && state.auth) {
-        showLoading('Đang lưu đơn vị...', 'Đang đồng bộ lên CauHinh_DonVi...');
+        showLoading('Đang lưu đơn vị...');
         let res;
         try {
           res = await fetch(state.gasUrl, {
@@ -1645,8 +1633,13 @@
           hideLoading();
         }
         if (!res.ok) return alert(res.error);
+        const saved = res.unit || unit;
+        const idx = state.units.findIndex(x => String(x.MaDonVi).toUpperCase() === String(orig || saved.MaDonVi).toUpperCase());
+        if (idx >= 0) state.units[idx] = saved;
+        else state.units.push(saved);
+        saveLocal();
       } else {
-        const idx = state.units.findIndex(x => x.MaDonVi === (orig || unit.MaDonVi));
+        const idx = state.units.findIndex(x => String(x.MaDonVi).toUpperCase() === String(orig || unit.MaDonVi).toUpperCase());
         if (idx >= 0) state.units[idx] = unit;
         else state.units.push(unit);
         saveLocal();
@@ -1656,13 +1649,13 @@
       onBattalionChange();
       populateUserUnitSelect();
       renderUnitsTable();
-      alert(orig ? 'Đã cập nhật đơn vị!' : 'Đã thêm đơn vị mới!');
+      showToast(orig ? 'Đã cập nhật đơn vị!' : 'Đã thêm đơn vị mới!');
     }
     async function deleteUnit(maDonVi) {
       if (maDonVi === 'E28') return alert('Không thể xóa đơn vị gốc Trung đoàn 28 (E28).');
       if (!confirm(`Bạn chắc chắn muốn xóa đơn vị ${formatUnitLabel(maDonVi)}?`)) return;
       if (state.gasUrl && state.auth) {
-        showLoading('Đang xóa đơn vị...', 'Vui lòng đợi...');
+        showLoading('Đang xóa đơn vị...');
         let res;
         try {
           res = await fetch(state.gasUrl, {
@@ -1673,8 +1666,10 @@
           hideLoading();
         }
         if (!res.ok) return alert(res.error);
+        state.units = state.units.filter(x => String(x.MaDonVi).toUpperCase() !== String(maDonVi).toUpperCase());
+        saveLocal();
       } else {
-        state.units = state.units.filter(x => x.MaDonVi !== maDonVi);
+        state.units = state.units.filter(x => String(x.MaDonVi).toUpperCase() !== String(maDonVi).toUpperCase());
         saveLocal();
       }
       populateBattalionSelects();
