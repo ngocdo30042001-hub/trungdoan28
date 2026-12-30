@@ -221,11 +221,13 @@
       </div>
 
       <div id="officerDashboard" class="hidden space-y-6">
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <div class="card rounded-2xl p-4"><p class="text-xs font-bold text-slate-500">Tổng Phiếu Đăng Ký</p><p id="statTotal" class="text-2xl font-extrabold text-green-900 mt-1">0</p></div>
-          <div class="card rounded-2xl p-4"><p class="text-xs font-bold text-amber-600">Đang Chờ Duyệt</p><p id="statPending" class="text-2xl font-extrabold text-amber-600 mt-1">0</p></div>
-          <div class="card rounded-2xl p-4"><p class="text-xs font-bold text-emerald-700">Đã Duyệt / Vào Cổng</p><p id="statApproved" class="text-2xl font-extrabold text-emerald-700 mt-1">0</p></div>
-          <div class="card rounded-2xl p-4"><p class="text-xs font-bold text-slate-500">Tổng Quân Số Quản Lý</p><p id="statSoldiers" class="text-2xl font-extrabold text-blue-900 mt-1">0</p></div>
+        <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+          <div class="card rounded-2xl p-4"><p class="text-xs font-bold text-slate-500">Tổng Phiếu</p><p id="statTotal" class="text-2xl font-extrabold text-green-900 mt-1">0</p></div>
+          <div class="card rounded-2xl p-4"><p class="text-xs font-bold text-amber-600">Chờ Duyệt</p><p id="statPending" class="text-2xl font-extrabold text-amber-600 mt-1">0</p></div>
+          <div class="card rounded-2xl p-4"><p class="text-xs font-bold text-emerald-700">Đã Duyệt</p><p id="statApproved" class="text-2xl font-extrabold text-emerald-700 mt-1">0</p></div>
+          <div class="card rounded-2xl p-4"><p class="text-xs font-bold text-blue-700">Đã Vào Cổng</p><p id="statCheckedIn" class="text-2xl font-extrabold text-blue-700 mt-1">0</p></div>
+          <div class="card rounded-2xl p-4"><p class="text-xs font-bold text-slate-600">Không Thăm</p><p id="statNoShow" class="text-2xl font-extrabold text-slate-600 mt-1">0</p></div>
+          <div class="card rounded-2xl p-4"><p class="text-xs font-bold text-slate-500">Tổng Quân Số</p><p id="statSoldiers" class="text-2xl font-extrabold text-indigo-900 mt-1">0</p></div>
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -264,8 +266,9 @@
                 <select id="filterStatus" onchange="renderVisitsTable()" class="rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white">
                   <option value="">Tất cả trạng thái</option>
                   <option value="CHO_DUYET">Chờ duyệt</option>
-                  <option value="DA_DUYET">Đã duyệt</option>
+                  <option value="DA_DUYET">Đã duyệt (Chưa vào cổng)</option>
                   <option value="DA_VAO_CONG">Đã vào cổng</option>
+                  <option value="KHONG_THAM">Không thăm (Quá hạn)</option>
                   <option value="TU_CHOI">Từ chối</option>
                 </select>
                 <input id="filterSearch" oninput="renderVisitsTable()" type="text" placeholder="Tìm tên QN / khách / mã..." class="rounded-xl border border-slate-300 px-3 py-2 text-xs" />
@@ -645,8 +648,10 @@
       { username: 'b127d3', passwordHash: DEMO_HASH, role: 'PLATOON', unitCode: 'B127-D3', fullName: 'Cán bộ Trung đội 12.7mm - D3', rank: 'Trung úy', phone: '' }
     ];
 
+    const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbxu-ecJn5qyQCjXdrdg_r_rEl-M0pPOqR8xYc_BBOJmFrEz-XhY1FFDebNUuFHrFpf3/exec';
+
     let state = {
-      gasUrl: localStorage.getItem('E28_GAS_URL') || '',
+      gasUrl: localStorage.getItem('E28_GAS_URL') || DEFAULT_GAS_URL,
       aesKey: localStorage.getItem('E28_AES_KEY') || '',
       units: JSON.parse(localStorage.getItem('E28_UNITS_V6') || 'null') || [...DEFAULT_UNITS],
       auth: null,
@@ -747,10 +752,34 @@
       } catch (_) { return ''; }
     }
 
+    let _currentETicketCode = '';
+    const STATUS_LABELS = {
+      CHO_DUYET: 'Chờ duyệt',
+      DA_DUYET: 'Đã duyệt',
+      DA_VAO_CONG: 'Đã vào cổng',
+      KHONG_THAM: 'Không thăm (Quá hạn)',
+      TU_CHOI: 'Từ chối'
+    };
+
+    function getEffectiveStatus(v) {
+      if (!v) return 'CHO_DUYET';
+      const raw = String(v.TrangThai || 'CHO_DUYET').toUpperCase();
+      if (raw !== 'DA_DUYET') return raw;
+      const dateStr = String(v.NgayTham || '').trim().slice(0, 10);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return raw;
+      const [y, m, d] = dateStr.split('-').map(Number);
+      const slot = String(v.KhungGio || '');
+      let endHour = 16, endMin = 30;
+      if (slot.includes('11:00')) { endHour = 11; endMin = 0; }
+      else if (slot.includes('16:30')) { endHour = 16; endMin = 30; }
+      const deadline = new Date(y, m - 1, d, endHour, endMin, 0);
+      return Date.now() > deadline.getTime() ? 'KHONG_THAM' : 'DA_DUYET';
+    }
+
     function openZaloVisit(phone, name, maPhieu, status, ngayTham, donViLabel) {
       const cleanPhone = String(phone || '').replace(/\D/g, '');
       if (!cleanPhone) return alert('Không có số điện thoại để mở Zalo.');
-      const stText = status === 'DA_DUYET' ? 'ĐÃ ĐƯỢC PHÊ DUYỆT' : (status === 'DA_VAO_CONG' ? 'ĐÃ VÀO CỔNG' : (status === 'TU_CHOI' ? 'CHƯA ĐƯỢC DUYỆT / TỪ CHỐI' : 'ĐANG CHỜ DUYỆT'));
+      const stText = status === 'DA_DUYET' ? 'ĐÃ ĐƯỢC PHÊ DUYỆT' : (status === 'DA_VAO_CONG' ? 'ĐÃ VÀO CỔNG' : (status === 'KHONG_THAM' ? 'ĐÃ DUYỆT NHƯNG QUÁ HẠN KHÔNG LÊN THĂM' : (status === 'TU_CHOI' ? 'CHƯA ĐƯỢC DUYỆT / TỪ CHỐI' : 'ĐANG CHỜ DUYỆT')));
       const msg = `Chào anh/chị ${name}. Phiếu đăng ký thăm quân nhân mã ${maPhieu} (${donViLabel}, ngày ${ngayTham}) ${stText}. Trân trọng!`;
       if (navigator.clipboard) navigator.clipboard.writeText(msg).catch(() => {});
       window.open(`https://zalo.me/${cleanPhone}`, '_blank');
@@ -960,15 +989,18 @@
 
     function showETicket(t) {
       if (!t) return;
+      _currentETicketCode = String(t.MaPhieu || '');
+      const effStatus = getEffectiveStatus(t);
       document.getElementById('eticketBox').classList.remove('hidden');
       const st = document.getElementById('etStatus');
       const mapSt = {
         CHO_DUYET: ['CHỜ DUYỆT', 'bg-yellow-400 text-slate-900'],
         DA_DUYET: ['ĐÃ PHÊ DUYỆT', 'bg-emerald-500 text-white'],
         DA_VAO_CONG: ['ĐÃ VÀO CỔNG', 'bg-blue-500 text-white'],
+        KHONG_THAM: ['KHÔNG THĂM (QUÁ HẠN)', 'bg-slate-600 text-white'],
         TU_CHOI: ['TỪ CHỐI', 'bg-red-500 text-white']
       };
-      const [label, cls] = mapSt[t.TrangThai] || mapSt.CHO_DUYET;
+      const [label, cls] = mapSt[effStatus] || mapSt.CHO_DUYET;
       st.textContent = label;
       st.className = 'px-2.5 py-1 rounded-full text-[11px] font-bold ' + cls;
 
@@ -983,7 +1015,7 @@
       const qrWrap = document.getElementById('etQrWrap');
       const qrEl = document.getElementById('etQrCode');
       qrEl.innerHTML = '';
-      if (t.TrangThai === 'DA_DUYET' || t.TrangThai === 'DA_VAO_CONG') {
+      if (effStatus === 'DA_DUYET' || effStatus === 'DA_VAO_CONG') {
         qrWrap.classList.remove('hidden');
         new QRCode(qrEl, { text: String(t.MaPhieu || ''), width: 140, height: 140 });
       } else {
@@ -1016,12 +1048,18 @@
         box.innerHTML = '<p class="text-xs text-red-600">Không tìm thấy phiếu phù hợp.</p>';
         return;
       }
-      box.innerHTML = found.map((t, i) => `
+      box.innerHTML = found.map((t, i) => {
+        const eff = getEffectiveStatus(t);
+        return `
         <div onclick="showETicket(_lookupCache[${i}])" class="cursor-pointer p-3 rounded-xl border border-green-200 bg-green-50 hover:bg-green-100 transition text-xs">
-          <div class="flex justify-between font-bold text-green-900"><span>${escHtml(t.MaPhieu)}</span><span>${escHtml(t.TrangThai)}</span></div>
+          <div class="flex justify-between font-bold text-green-900"><span>${escHtml(t.MaPhieu)}</span><span>${escHtml(STATUS_LABELS[eff] || eff)}</span></div>
           <div class="text-slate-600 mt-0.5">${escHtml(t.TenQuanNhan)} • ${escHtml(formatUnitLabel(t.DaiDoi))} • ${escHtml(t.NgayTham)}</div>
-        </div>
-      `).join('');
+        </div>`;
+      }).join('');
+      // Tự động cập nhật ngay thẻ E-Ticket bên dưới (tránh hiển thị trạng thái cũ CHỜ DUYỆT)
+      const matchedCurrent = _currentETicketCode ? found.find(t => String(t.MaPhieu) === _currentETicketCode) : null;
+      if (matchedCurrent) showETicket(matchedCurrent);
+      else if (found.length === 1) showETicket(found[0]);
     }
 
     async function doLogin(e) {
@@ -1178,7 +1216,7 @@
         const sVisits = myVisits.filter(v =>
           String(v.TenQuanNhan || '').toLowerCase() === String(s.HoTen || '').toLowerCase() &&
           String(v.DaiDoi) === String(s.DaiDoi) &&
-          (v.TrangThai === 'DA_DUYET' || v.TrangThai === 'DA_VAO_CONG') &&
+          v.TrangThai === 'DA_VAO_CONG' &&
           v.NgayTham
         );
         if (sVisits.length === 0) return true;
@@ -1237,8 +1275,10 @@
       const mySoldiers = state.soldiers.filter(isAllowed);
 
       document.getElementById('statTotal').textContent = myVisits.length;
-      document.getElementById('statPending').textContent = myVisits.filter(v => v.TrangThai === 'CHO_DUYET').length;
-      document.getElementById('statApproved').textContent = myVisits.filter(v => v.TrangThai === 'DA_DUYET' || v.TrangThai === 'DA_VAO_CONG').length;
+      document.getElementById('statPending').textContent = myVisits.filter(v => getEffectiveStatus(v) === 'CHO_DUYET').length;
+      document.getElementById('statApproved').textContent = myVisits.filter(v => getEffectiveStatus(v) === 'DA_DUYET').length;
+      document.getElementById('statCheckedIn').textContent = myVisits.filter(v => getEffectiveStatus(v) === 'DA_VAO_CONG').length;
+      document.getElementById('statNoShow').textContent = myVisits.filter(v => getEffectiveStatus(v) === 'KHONG_THAM').length;
       document.getElementById('statSoldiers').textContent = mySoldiers.length;
 
       const roleText = {
@@ -1270,7 +1310,7 @@
 
       const rows = state.visits.filter(isAllowed).filter(v => {
         if (fUnit && v.DaiDoi !== fUnit) return false;
-        if (fStatus && v.TrangThai !== fStatus) return false;
+        if (fStatus && getEffectiveStatus(v) !== fStatus) return false;
         if (q && !(v.MaPhieu + ' ' + v.TenQuanNhan + ' ' + v.HoTenKhach + ' ' + v.SDT_Khach + ' ' + formatUnitLabel(v.DaiDoi)).toLowerCase().includes(q)) return false;
         return true;
       });
@@ -1285,11 +1325,17 @@
         CHO_DUYET: '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold">Chờ duyệt</span>',
         DA_DUYET: '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold">Đã duyệt</span>',
         DA_VAO_CONG: '<span class="px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 font-bold">Đã vào cổng</span>',
+        KHONG_THAM: '<span class="px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 font-bold">Không thăm (Quá hạn)</span>',
         TU_CHOI: '<span class="px-2 py-0.5 rounded-full bg-red-100 text-red-800 font-bold">Từ chối</span>'
       };
 
       tbody.innerHTML = rows.map(v => {
         const uLabel = formatUnitLabel(v.DaiDoi);
+        const eff = getEffectiveStatus(v);
+        const actionBtns = eff === 'CHO_DUYET'
+          ? `<button onclick="updateStatus('${escJs(v.MaPhieu)}','DA_DUYET')" class="px-2 py-1 rounded bg-emerald-600 text-white font-bold hover:bg-emerald-700">Duyệt</button>
+             <button onclick="updateStatus('${escJs(v.MaPhieu)}','TU_CHOI')" class="px-2 py-1 rounded bg-red-600 text-white font-bold hover:bg-red-700">Từ chối</button>`
+          : `<span class="text-[11px] text-slate-400 italic mr-1">Đã xử lý</span>`;
         return `
           <tr class="hover:bg-green-50/50">
             <td class="p-2.5 font-bold text-green-900">${escHtml(v.MaPhieu)}</td>
@@ -1297,11 +1343,10 @@
             <td class="p-2.5">${escHtml(v.TenQuanNhan)}</td>
             <td class="p-2.5"><strong>${escHtml(v.HoTenKhach)}</strong><br/><span class="text-slate-500">${escHtml(v.SDT_Khach)}</span></td>
             <td class="p-2.5">${escHtml(v.NgayTham)}<br/><span class="text-slate-500">${escHtml(v.KhungGio)}</span></td>
-            <td class="p-2.5">${badges[v.TrangThai] || escHtml(v.TrangThai)}</td>
+            <td class="p-2.5">${badges[eff] || escHtml(eff)}</td>
             <td class="p-2.5 text-center space-x-1 whitespace-nowrap">
-              <button onclick="updateStatus('${escJs(v.MaPhieu)}','DA_DUYET')" class="px-2 py-1 rounded bg-emerald-600 text-white font-bold hover:bg-emerald-700">Duyệt</button>
-              <button onclick="updateStatus('${escJs(v.MaPhieu)}','TU_CHOI')" class="px-2 py-1 rounded bg-red-600 text-white font-bold hover:bg-red-700">Từ chối</button>
-              <button onclick="openZaloVisit('${escJs(v.SDT_Khach)}','${escJs(v.HoTenKhach)}','${escJs(v.MaPhieu)}','${escJs(v.TrangThai)}','${escJs(v.NgayTham)}','${escJs(uLabel)}')" class="px-2 py-1 rounded bg-blue-600 text-white font-bold hover:bg-blue-700" title="Tự copy mẫu tin & mở Zalo">Zalo</button>
+              ${actionBtns}
+              <button onclick="openZaloVisit('${escJs(v.SDT_Khach)}','${escJs(v.HoTenKhach)}','${escJs(v.MaPhieu)}','${escJs(eff)}','${escJs(v.NgayTham)}','${escJs(uLabel)}')" class="px-2 py-1 rounded bg-blue-600 text-white font-bold hover:bg-blue-700" title="Tự copy mẫu tin & mở Zalo">Zalo</button>
             </td>
           </tr>
         `;
@@ -1323,7 +1368,10 @@
         if (!res.ok) return alert(res.error);
       }
       const item = state.visits.find(v => v.MaPhieu === maPhieu);
-      if (item) item.TrangThai = status;
+      if (item) {
+        item.TrangThai = status;
+        if (_currentETicketCode === String(maPhieu)) showETicket(item);
+      }
       saveLocal();
       renderDashboardUI();
       showToast('Đã cập nhật trạng thái phiếu!');
@@ -1541,7 +1589,7 @@
         'Ngày thăm': v.NgayTham || '',
         'Khung giờ': v.KhungGio || '',
         'Biển số xe': v.BienSoXe || '',
-        'Trạng thái': v.TrangThai || '',
+        'Trạng thái': STATUS_LABELS[getEffectiveStatus(v)] || v.TrangThai || '',
         'Ghi chú': v.GhiChu || ''
       }));
       const ws = XLSX.utils.json_to_sheet(data);
@@ -1943,12 +1991,20 @@
       const v = res.ticket;
       const admins = res.unitAdmins || [];
       const uLabel = formatUnitLabel(v.DaiDoi);
-      const okToEnter = v.TrangThai === 'DA_DUYET' || v.TrangThai === 'DA_VAO_CONG';
+      const eff = getEffectiveStatus(v);
+      const okToEnter = eff === 'DA_DUYET' || eff === 'DA_VAO_CONG';
+      const statusHeadline = eff === 'DA_DUYET'
+        ? '✅ HỢP LỆ — ĐÃ PHÊ DUYỆT (CHỜ VÀO CỔNG)'
+        : (eff === 'DA_VAO_CONG'
+          ? '🔵 ĐÃ XÁC NHẬN VÀO CỔNG TRƯỚC ĐÓ'
+          : (eff === 'KHONG_THAM'
+            ? '⏰ QUÁ HẠN — ĐÃ ĐĂNG KÝ NHƯNG KHÔNG LÊN THĂM'
+            : '⛔ CHƯA ĐƯỢC DUYỆT (' + escHtml(STATUS_LABELS[eff] || eff) + ')'));
       const box = document.getElementById('guardResult');
       box.classList.remove('hidden');
       box.innerHTML = `
         <div class="font-extrabold text-sm ${okToEnter ? 'text-emerald-800' : 'text-red-700'}">
-          ${okToEnter ? '✅ HỢP LỆ — ĐÃ PHÊ DUYỆT' : '⛔ CHƯA ĐƯỢC DUYỆT (' + escHtml(v.TrangThai) + ')'}
+          ${statusHeadline}
         </div>
         <div><strong>Mã phiếu:</strong> ${escHtml(v.MaPhieu)}</div>
         <div><strong>Đơn vị:</strong> ${escHtml(uLabel)}</div>
