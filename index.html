@@ -453,7 +453,7 @@
           <input id="uaPass" type="password" placeholder="Mật khẩu (bỏ trống khi sửa nếu giữ nguyên)" class="rounded-lg border border-slate-300 px-3 py-2 text-xs" />
           <input id="uaFullName" required placeholder="Họ tên cán bộ *" class="rounded-lg border border-slate-300 px-3 py-2 text-xs" />
           <input id="uaRank" placeholder="Cấp bậc / Chức vụ" class="rounded-lg border border-slate-300 px-3 py-2 text-xs" />
-          <select id="uaRole" class="rounded-lg border border-slate-300 px-3 py-2 text-xs bg-white">
+          <select id="uaRole" onchange="populateUserUnitSelect()" class="rounded-lg border border-slate-300 px-3 py-2 text-xs bg-white">
             <option value="COMPANY">Đại đội (COMPANY)</option>
             <option value="PLATOON">Trung đội (PLATOON)</option>
             <option value="BATTALION">Tiểu đoàn (BATTALION)</option>
@@ -1163,7 +1163,14 @@
           if (!silent) hideLoading();
         }
         if (res && res.ok) {
-          state.units = res.units;
+          if (Array.isArray(res.units) && res.units.length > 1) {
+            state.units = res.units;
+          } else {
+            const map = new Map();
+            (DEFAULT_UNITS || []).forEach(u => map.set(String(u.MaDonVi).toUpperCase(), u));
+            (res.units || []).forEach(u => map.set(String(u.MaDonVi).toUpperCase(), u));
+            state.units = Array.from(map.values());
+          }
           state.visits = res.visits;
           state.soldiers = res.soldiers;
           saveLocal();
@@ -1586,7 +1593,8 @@
       if (level === 'BATTALION') {
         sel.innerHTML = '<option value="E28">Trung đoàn 28</option>';
       } else {
-        const bats = state.units.filter(u => u.CapDonVi === 'BATTALION' || u.CapDonVi === 'REGIMENT');
+        const sourceUnits = (state.units && state.units.length > 1) ? state.units : getMergedUnits();
+        const bats = sourceUnits.filter(u => (u.CapDonVi === 'BATTALION' || u.CapDonVi === 'REGIMENT') && (u.TrangThai || 'ACTIVE') === 'ACTIVE');
         sel.innerHTML = bats.map(b => `<option value="${escHtml(b.MaDonVi)}">${escHtml(b.TenDonVi)}</option>`).join('');
       }
     }
@@ -1705,27 +1713,48 @@
     }
 
     // ==================== QUẢN LÝ NHIỀU TÀI KHOẢN ====================
-    function populateUserUnitSelect() {
+    function getMergedUnits() {
+      const map = new Map();
+      (DEFAULT_UNITS || []).forEach(u => map.set(String(u.MaDonVi).toUpperCase(), u));
+      (state.units || []).forEach(u => map.set(String(u.MaDonVi).toUpperCase(), u));
+      return Array.from(map.values()).filter(u => (u.TrangThai || 'ACTIVE') === 'ACTIVE');
+    }
+    function populateUserUnitSelect(selectedUnitCode) {
       const sel = document.getElementById('uaUnit');
       if (!sel) return;
-      sel.innerHTML = state.units.map(u => `<option value="${escHtml(u.MaDonVi)}">${escHtml(formatUnitLabel(u.MaDonVi))}</option>`).join('');
+      const role = (document.getElementById('uaRole')?.value || 'COMPANY').toUpperCase();
+      const sourceUnits = (state.units && state.units.length > 1) ? state.units.filter(u => (u.TrangThai || 'ACTIVE') === 'ACTIVE') : getMergedUnits();
+      let filtered = [];
+      if (role === 'REGIMENT' || role === 'GUARD') {
+        filtered = sourceUnits.filter(u => String(u.MaDonVi).toUpperCase() === 'E28' || u.CapDonVi === 'REGIMENT');
+      } else {
+        filtered = sourceUnits.filter(u => String(u.CapDonVi || '').toUpperCase() === role);
+      }
+      if (filtered.length === 0) filtered = sourceUnits;
+
+      const target = String(selectedUnitCode != null ? selectedUnitCode : sel.value || '').toUpperCase();
+      sel.innerHTML = filtered.map(u => `<option value="${escHtml(u.MaDonVi)}">${escHtml(formatUnitLabel(u.MaDonVi))}</option>`).join('');
+      if (target) {
+        const match = filtered.find(u => String(u.MaDonVi).toUpperCase() === target);
+        if (match) sel.value = match.MaDonVi;
+      }
     }
     function resetUserForm() {
       document.getElementById('uaOrig').value = '';
       document.getElementById('userForm').reset();
+      populateUserUnitSelect();
       document.getElementById('btnSaveUser').textContent = '+ Lưu Tài Khoản';
     }
     function editUserAccount(username) {
       const u = _usersCache.find(x => x.Username === username);
       if (!u) return;
-      populateUserUnitSelect();
       document.getElementById('uaOrig').value = u.Username;
       document.getElementById('uaUsername').value = u.Username;
       document.getElementById('uaPass').value = '';
       document.getElementById('uaFullName').value = u.FullName || '';
       document.getElementById('uaRank').value = u.Rank || '';
       document.getElementById('uaRole').value = u.Role || 'COMPANY';
-      document.getElementById('uaUnit').value = u.UnitCode || 'E28';
+      populateUserUnitSelect(u.UnitCode || '');
       document.getElementById('uaPhone').value = u.Phone || '';
       document.getElementById('btnSaveUser').textContent = '💾 Cập Nhật';
       window.scrollTo({ top: 0, behavior: 'smooth' });
