@@ -1,487 +1,605 @@
-<!DOCTYPE html>
-<html lang="vi">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>QUẢN LÝ VÀ ĐĂNG KÝ THĂM QUÂN NHÂN - Trung đoàn 28</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <style>
-    body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
-  </style>
-</head>
-<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col">
+/**
+ * HỆ THỐNG QUẢN LÝ & ĐĂNG KÝ THĂM QUÂN NHÂN - TRUNG ĐOÀN 28
+ * Backend: Google Apps Script (Ma.gs - Bản tổng hợp v4)
+ * Cơ sở dữ liệu: Google Sheets (CSDL_ThamQuanNhan_TrungDoan28)
+ */
 
-  <!-- Header -->
-  <header class="bg-emerald-800 text-white shadow-md">
-    <div class="max-w-6xl mx-auto px-4 py-4 flex flex-col sm:flex-row justify-between items-center gap-3">
-      <div>
-        <h1 class="text-xl font-bold tracking-wide">QUẢN LÝ VÀ ĐĂNG KÝ THĂM QUÂN NHÂN</h1>
-        <p class="text-emerald-200 text-sm">Trung đoàn 28 • Hệ thống trực tuyến</p>
-      </div>
-      <div class="flex gap-2">
-        <button id="btn-tab-public" onclick="switchView('public')" class="px-4 py-2 rounded-lg bg-emerald-600 font-medium text-sm hover:bg-emerald-500 transition">Thân nhân</button>
-        <button id="btn-tab-admin" onclick="switchView('admin')" class="px-4 py-2 rounded-lg bg-emerald-900 font-medium text-sm hover:bg-emerald-700 transition">Cán bộ quản lý</button>
-      </div>
-    </div>
-  </header>
+const DB_NAME = 'CSDL_ThamQuanNhan_TrungDoan28';
+const SHEETS = {
+  CONFIG: 'CauHinh_DonVi',
+  USERS: 'TaiKhoan_PhanQuyen',
+  SOLDIERS: 'QuanNhan',
+  VISITS: 'DangKyTham',
+  LOGS: 'NhatKy_HeThong'
+};
 
-  <!-- Main Content -->
-  <main class="max-w-6xl w-full mx-auto px-4 py-6 flex-grow">
+function setupDatabase() {
+  const ss = getSpreadsheet();
+  
+  let shConfig = ss.getSheetByName(SHEETS.CONFIG);
+  if (!shConfig) {
+    shConfig = ss.insertSheet(SHEETS.CONFIG);
+    shConfig.appendRow(['MaDonVi', 'TenDonVi', 'CapDonVi', 'DonViCapTren', 'TrangThai']);
+    const defaultUnits = [
+      ['E28', 'Trung đoàn 28', 'REGIMENT', '', 'ACTIVE'],
+      ['D1', 'Tiểu đoàn 1', 'BATTALION', 'E28', 'ACTIVE'],
+      ['D2', 'Tiểu đoàn 2', 'BATTALION', 'E28', 'ACTIVE'],
+      ['D3', 'Tiểu đoàn 3', 'BATTALION', 'E28', 'ACTIVE'],
+      ['C1-D1', 'Đại đội 1 - D1', 'COMPANY', 'D1', 'ACTIVE'],
+      ['C2-D1', 'Đại đội 2 - D1', 'COMPANY', 'D1', 'ACTIVE'],
+      ['C3-D1', 'Đại đội 3 - D1', 'COMPANY', 'D1', 'ACTIVE'],
+      ['C4-D1', 'Đại đội 4 - D1', 'COMPANY', 'D1', 'ACTIVE'],
+      ['C5-D2', 'Đại đội 5 - D2', 'COMPANY', 'D2', 'ACTIVE'],
+      ['C6-D2', 'Đại đội 6 - D2', 'COMPANY', 'D2', 'ACTIVE'],
+      ['C7-D2', 'Đại đội 7 - D2', 'COMPANY', 'D2', 'ACTIVE'],
+      ['C8-D2', 'Đại đội 8 - D2', 'COMPANY', 'D2', 'ACTIVE'],
+      ['C9-D3', 'Đại đội 9 - D3', 'COMPANY', 'D3', 'ACTIVE'],
+      ['C10-D3', 'Đại đội 10 - D3', 'COMPANY', 'D3', 'ACTIVE'],
+      ['C11-D3', 'Đại đội 11 - D3', 'COMPANY', 'D3', 'ACTIVE'],
+      ['C12-D3', 'Đại đội 12 - D3', 'COMPANY', 'D3', 'ACTIVE']
+    ];
+    defaultUnits.forEach(r => shConfig.appendRow(r));
+    shConfig.setFrozenRows(1);
+  }
 
-    <!-- PHÂN HỆ THÂN NHÂN (CÔNG KHAI) -->
-    <section id="view-public" class="space-y-6">
-      <div class="bg-white rounded-xl shadow-sm p-6 border border-slate-200">
-        <h2 class="text-lg font-bold text-emerald-800 mb-4 border-b pb-2">Đăng ký thăm quân nhân</h2>
-        <form id="form-register" class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div>
-            <label class="block text-sm font-medium mb-1">Mã hoặc Họ tên quân nhân *</label>
-            <input type="text" id="reg-maqn" required placeholder="VD: QN001 hoặc Nguyễn Văn A" class="w-full border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500 outline-none">
-          </div>
-          <div>
-            <label class="block text-sm font-medium mb-1">Đơn vị *</label>
-            <select id="reg-donvi" required class="w-full border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500 outline-none bg-white">
-              <option value="">-- Đang tải danh sách đơn vị --</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-sm font-medium mb-1">Họ tên thân nhân *</label>
-            <input type="text" id="reg-hoten" required placeholder="Nhập đầy đủ họ tên" class="w-full border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500 outline-none">
-          </div>
-          <div>
-            <label class="block text-sm font-medium mb-1">Số điện thoại liên hệ *</label>
-            <input type="tel" id="reg-sdt" required placeholder="VD: 0912345678" class="w-full border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500 outline-none">
-          </div>
-          <div>
-            <label class="block text-sm font-medium mb-1">Mối quan hệ *</label>
-            <select id="reg-quanhe" class="w-full border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500 outline-none bg-white">
-              <option value="Bố/Mẹ">Bố / Mẹ</option>
-              <option value="Vợ/Chồng">Vợ / Chồng</option>
-              <option value="Anh/Chị/Em">Anh / Chị / Em</option>
-              <option value="Khác">Khác</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-sm font-medium mb-1">Ngày dự kiến thăm *</label>
-            <input type="date" id="reg-ngay" required class="w-full border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500 outline-none">
-          </div>
-          <div class="md:col-span-2 flex items-center gap-3 pt-2">
-            <button type="submit" class="bg-emerald-700 text-white px-6 py-2.5 rounded-lg font-medium text-sm hover:bg-emerald-800 transition">Gửi phiếu đăng ký</button>
-            <span id="reg-status" class="text-sm font-medium"></span>
-          </div>
-        </form>
-      </div>
-    </section>
+  let shUsers = ss.getSheetByName(SHEETS.USERS);
+  if (!shUsers) {
+    shUsers = ss.insertSheet(SHEETS.USERS);
+    shUsers.appendRow(['Username', 'PasswordHash', 'Role', 'UnitCode', 'FullName', 'Rank', 'Phone', 'Status']);
+    const hash123456 = '8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92';
+    const defaultUsers = [
+      ['admin_e28', hash123456, 'REGIMENT', 'E28', 'Trực ban Trung đoàn 28', 'Trung tá', '', 'ACTIVE'],
+      ['chihuy_d1', hash123456, 'BATTALION', 'D1', 'Chính trị viên Tiểu đoàn 1', 'Thiếu tá', '', 'ACTIVE'],
+      ['chihuy_d2', hash123456, 'BATTALION', 'D2', 'Chính trị viên Tiểu đoàn 2', 'Thiếu tá', '', 'ACTIVE'],
+      ['chihuy_d3', hash123456, 'BATTALION', 'D3', 'Chính trị viên Tiểu đoàn 3', 'Thiếu tá', '', 'ACTIVE'],
+      ['c3d1', hash123456, 'COMPANY', 'C3-D1', 'Phạm Văn Minh', 'Thượng úy - Chính trị viên', '', 'ACTIVE'],
+      ['c1d1', hash123456, 'COMPANY', 'C1-D1', 'Cán bộ Đại đội 1 - D1', 'Thượng úy', '', 'ACTIVE'],
+      ['c2d1', hash123456, 'COMPANY', 'C2-D1', 'Cán bộ Đại đội 2 - D1', 'Thượng úy', '', 'ACTIVE'],
+      ['vebinh_e28', hash123456, 'GUARD', 'E28', 'Trực ban Vệ binh cổng E28', 'Trung sĩ', '', 'ACTIVE']
+    ];
+    defaultUsers.forEach(r => shUsers.appendRow(r));
+    shUsers.setFrozenRows(1);
+  }
 
-    <!-- PHÂN HỆ CÁN BỘ QUẢN LÝ (RBAC) -->
-    <section id="view-admin" class="hidden space-y-6">
+  let shSoldiers = ss.getSheetByName(SHEETS.SOLDIERS);
+  if (!shSoldiers) {
+    shSoldiers = ss.insertSheet(SHEETS.SOLDIERS);
+    shSoldiers.appendRow(['MaQN', 'HoTen', 'CapBac', 'ChucVu', 'TieuDoan', 'DaiDoi', 'TrungDoi', 'TieuDoi', 'QueQuan', 'SDT_GiaDinh', 'NgayNhapNgu', 'GhiChu']);
+    shSoldiers.setFrozenRows(1);
+  }
 
-      <!-- Khung đăng nhập -->
-      <div id="admin-login-box" class="max-w-md mx-auto bg-white rounded-xl shadow-sm p-6 border border-slate-200">
-        <h2 class="text-lg font-bold text-emerald-800 mb-4 text-center">Đăng nhập Cán bộ Quản lý</h2>
-        <form id="form-login" class="space-y-4">
-          <div>
-            <label class="block text-sm font-medium mb-1">Tài khoản</label>
-            <input type="text" id="login-user" required class="w-full border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500 outline-none">
-          </div>
-          <div>
-            <label class="block text-sm font-medium mb-1">Mật khẩu</label>
-            <input type="password" id="login-pass" required class="w-full border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500 outline-none">
-          </div>
-          <button type="submit" class="w-full bg-emerald-700 text-white py-2.5 rounded-lg font-medium text-sm hover:bg-emerald-800 transition">Đăng nhập</button>
-          <p id="login-status" class="text-sm text-center text-red-600 font-medium"></p>
-        </form>
-      </div>
+  let shVisits = ss.getSheetByName(SHEETS.VISITS);
+  if (!shVisits) {
+    shVisits = ss.insertSheet(SHEETS.VISITS);
+    shVisits.appendRow([
+      'MaPhieu', 'NgayTao', 'TrangThai', 'TieuDoan', 'DaiDoi', 'MaQN', 'TenQuanNhan',
+      'HoTenKhach', 'QuanHe', 'SDT_Khach', 'CCCD_Khach', 'SoNguoiDiCung',
+      'NgayTham', 'KhungGio', 'BienSoXe', 'GhiChu', 'NguoiDuyet', 'ThoiGianDuyet', 'PayloadMaHoa'
+    ]);
+    shVisits.setFrozenRows(1);
+  }
 
-      <!-- Bảng điều khiển sau khi đăng nhập -->
-      <div id="admin-dashboard" class="hidden space-y-5">
-        <!-- Thanh thông tin phiên -->
-        <div class="bg-white rounded-xl shadow-sm p-4 border border-slate-200 flex flex-wrap justify-between items-center gap-3">
-          <div>
-            <p class="text-sm text-slate-500">Xin chào, <strong id="user-name" class="text-slate-800"></strong></p>
-            <p class="text-xs text-emerald-700 font-semibold">Vai trò: <span id="user-role"></span> | Phạm vi đơn vị: <span id="user-unit"></span></p>
-          </div>
-          <div class="flex flex-wrap gap-2">
-            <button onclick="logout()" class="px-3 py-1.5 bg-red-50 text-red-700 hover:bg-red-100 rounded-lg text-sm font-medium">Đăng xuất</button>
-          </div>
-        </div>
+  let shLogs = ss.getSheetByName(SHEETS.LOGS);
+  if (!shLogs) {
+    shLogs = ss.insertSheet(SHEETS.LOGS);
+    shLogs.appendRow(['ThoiGian', 'User', 'Role', 'UnitCode', 'HanhDong', 'ChiTiet']);
+    shLogs.setFrozenRows(1);
+  }
 
-        <!-- Tabs chức năng quản trị -->
-        <div class="flex flex-wrap gap-2 border-b border-slate-200 pb-2">
-          <button id="atab-visits" onclick="switchAdminTab('visits')" class="px-4 py-2 rounded-lg bg-emerald-700 text-white text-sm font-medium">Phiếu đăng ký</button>
-          <button id="atab-units" onclick="switchAdminTab('units')" class="px-4 py-2 rounded-lg bg-white text-slate-700 border text-sm font-medium hover:bg-slate-50">Quản lý Đơn vị</button>
-          <button id="atab-admins" onclick="switchAdminTab('admins')" class="px-4 py-2 rounded-lg bg-white text-slate-700 border text-sm font-medium hover:bg-slate-50">Quản lý Tài khoản</button>
-        </div>
+  return 'Đã khởi tạo thành công CSDL: ' + DB_NAME;
+}
 
-        <!-- TAB 1: DANH SÁCH & DUYỆT PHIẾU ĐĂNG KÝ -->
-        <div id="panel-visits" class="bg-white rounded-xl shadow-sm p-5 border border-slate-200 space-y-4">
-          <div class="flex justify-between items-center">
-            <h3 class="font-bold text-slate-800">Danh sách phiếu đăng ký thăm</h3>
-            <button onclick="loadVisits()" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 rounded-lg text-xs font-medium">Làm mới</button>
-          </div>
-          <div class="overflow-x-auto">
-            <table class="w-full text-sm text-left border-collapse">
-              <thead>
-                <tr class="bg-slate-100 border-b text-slate-700">
-                  <th class="p-2.5">Mã phiếu</th>
-                  <th class="p-2.5">Quân nhân</th>
-                  <th class="p-2.5">Thân nhân</th>
-                  <th class="p-2.5">SĐT</th>
-                  <th class="p-2.5">Ngày thăm</th>
-                  <th class="p-2.5">Đơn vị</th>
-                  <th class="p-2.5">Trạng thái</th>
-                  <th class="p-2.5">Thao tác</th>
-                </tr>
-              </thead>
-              <tbody id="visits-tbody" class="divide-y">
-                <tr><td colspan="8" class="p-4 text-center text-slate-500">Đang tải...</td></tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
+function getSpreadsheet() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  if (ss) return ss;
+  const files = DriveApp.getFilesByName(DB_NAME);
+  if (files.hasNext()) return SpreadsheetApp.open(files.next());
+  return SpreadsheetApp.create(DB_NAME);
+}
 
-        <!-- TAB 2: QUẢN LÝ ĐƠN VỊ -->
-        <div id="panel-units" class="hidden grid grid-cols-1 md:grid-cols-3 gap-5">
-          <div class="bg-white rounded-xl shadow-sm p-5 border border-slate-200 md:col-span-1">
-            <h3 class="font-bold text-slate-800 mb-3">Thêm đơn vị mới</h3>
-            <form id="form-unit" class="space-y-3">
-              <div>
-                <label class="block text-xs font-medium mb-1">Mã đơn vị *</label>
-                <input type="text" id="unit-id" required placeholder="VD: D1_C1" class="w-full border rounded-lg px-3 py-2 text-sm uppercase">
-              </div>
-              <div>
-                <label class="block text-xs font-medium mb-1">Tên đơn vị *</label>
-                <input type="text" id="unit-name" required placeholder="VD: Đại đội BB1" class="w-full border rounded-lg px-3 py-2 text-sm">
-              </div>
-              <div>
-                <label class="block text-xs font-medium mb-1">Đơn vị cấp trên</label>
-                <select id="unit-parent" class="w-full border rounded-lg px-3 py-2 text-sm bg-white"></select>
-              </div>
-              <div>
-                <label class="block text-xs font-medium mb-1">Cấp đơn vị *</label>
-                <select id="unit-type" class="w-full border rounded-lg px-3 py-2 text-sm bg-white">
-                  <option value="COMPANY">Đại đội (COMPANY)</option>
-                  <option value="BATTALION">Tiểu đoàn (BATTALION)</option>
-                  <option value="PLATOON">Trung đội (PLATOON)</option>
-                </select>
-              </div>
-              <button type="submit" class="w-full bg-emerald-700 text-white py-2 rounded-lg text-sm font-medium hover:bg-emerald-800">Thêm đơn vị</button>
-              <p id="unit-msg" class="text-xs font-medium text-center"></p>
-            </form>
-          </div>
-          <div class="bg-white rounded-xl shadow-sm p-5 border border-slate-200 md:col-span-2 overflow-x-auto">
-            <h3 class="font-bold text-slate-800 mb-3">Danh sách cây đơn vị</h3>
-            <table class="w-full text-sm text-left border-collapse">
-              <thead>
-                <tr class="bg-slate-100 border-b text-slate-700">
-                  <th class="p-2.5">Mã</th>
-                  <th class="p-2.5">Tên đơn vị</th>
-                  <th class="p-2.5">Đơn vị cha</th>
-                  <th class="p-2.5">Cấp</th>
-                </tr>
-              </thead>
-              <tbody id="units-tbody" class="divide-y"></tbody>
-            </table>
-          </div>
-        </div>
-
-        <!-- TAB 3: QUẢN LÝ TÀI KHOẢN -->
-        <div id="panel-admins" class="hidden grid grid-cols-1 md:grid-cols-3 gap-5">
-          <div class="bg-white rounded-xl shadow-sm p-5 border border-slate-200 md:col-span-1">
-            <h3 class="font-bold text-slate-800 mb-3">Cấp tài khoản Admin mới</h3>
-            <form id="form-admin" class="space-y-3">
-              <div>
-                <label class="block text-xs font-medium mb-1">Tên đăng nhập *</label>
-                <input type="text" id="adm-user" required placeholder="VD: tieudoan1" class="w-full border rounded-lg px-3 py-2 text-sm">
-              </div>
-              <div>
-                <label class="block text-xs font-medium mb-1">Họ tên / Chức vụ *</label>
-                <input type="text" id="adm-name" required placeholder="VD: Chính trị viên D1" class="w-full border rounded-lg px-3 py-2 text-sm">
-              </div>
-              <div>
-                <label class="block text-xs font-medium mb-1">Mật khẩu khởi tạo *</label>
-                <input type="text" id="adm-pass" required placeholder="VD: D1@2026" class="w-full border rounded-lg px-3 py-2 text-sm">
-              </div>
-              <div>
-                <label class="block text-xs font-medium mb-1">Vai trò *</label>
-                <select id="adm-role" class="w-full border rounded-lg px-3 py-2 text-sm bg-white">
-                  <option value="ADMIN_COMPANY">Admin cấp Đại đội</option>
-                  <option value="ADMIN_BATTALION">Admin cấp Tiểu đoàn</option>
-                  <option value="SUPER_ADMIN">Super Admin (Trung đoàn)</option>
-                </select>
-              </div>
-              <div>
-                <label class="block text-xs font-medium mb-1">Đơn vị phụ trách *</label>
-                <select id="adm-unit" class="w-full border rounded-lg px-3 py-2 text-sm bg-white"></select>
-              </div>
-              <button type="submit" class="w-full bg-emerald-700 text-white py-2 rounded-lg text-sm font-medium hover:bg-emerald-800">Cấp tài khoản</button>
-              <p id="adm-msg" class="text-xs font-medium text-center"></p>
-            </form>
-          </div>
-          <div class="bg-white rounded-xl shadow-sm p-5 border border-slate-200 md:col-span-2 overflow-x-auto">
-            <h3 class="font-bold text-slate-800 mb-3">Danh sách tài khoản quản trị</h3>
-            <table class="w-full text-sm text-left border-collapse">
-              <thead>
-                <tr class="bg-slate-100 border-b text-slate-700">
-                  <th class="p-2.5">Tài khoản</th>
-                  <th class="p-2.5">Họ tên</th>
-                  <th class="p-2.5">Vai trò</th>
-                  <th class="p-2.5">Đơn vị</th>
-                  <th class="p-2.5">Trạng thái</th>
-                  <th class="p-2.5">Thao tác</th>
-                </tr>
-              </thead>
-              <tbody id="admins-tbody" class="divide-y"></tbody>
-            </table>
-          </div>
-        </div>
-
-      </div>
-
-    </section>
-
-  </main>
-
-  <footer class="bg-white border-t py-3 text-center text-xs text-slate-500">
-    Hệ thống Quản lý & Đăng ký Thăm Quân nhân • Trung đoàn 28
-  </footer>
-
-  <script>
-    // Dán đường link Web App (/exec) từ Google Apps Script vào đây
-    const API_URL = "https://script.google.com/macros/s/AKfycbxu-ecJn5qyQCjXdrdg_r_rEl-M0pPOqR8xYc_BBOJmFrEz-XhY1FFDebNUuFHrFpf3/exec";
-
-    let currentSession = null;
-    let cachedUnits = [];
-
-    async function callApi(payload) {
-      const res = await fetch(API_URL, { method: "POST", body: JSON.stringify(payload) });
-      return await res.json();
+function doGet(e) {
+  try {
+    const action = (e && e.parameter && e.parameter.action) ? e.parameter.action : 'ping';
+    if (action === 'ping') {
+      return jsonResponse({ ok: true, service: DB_NAME, timestamp: new Date().toISOString() });
     }
-
-    function switchView(view) {
-      document.getElementById('view-public').classList.toggle('hidden', view !== 'public');
-      document.getElementById('view-admin').classList.toggle('hidden', view !== 'admin');
-      document.getElementById('btn-tab-public').className = view === 'public'
-        ? "px-4 py-2 rounded-lg bg-emerald-600 font-medium text-sm hover:bg-emerald-500 transition"
-        : "px-4 py-2 rounded-lg bg-emerald-900 font-medium text-sm hover:bg-emerald-700 transition";
-      document.getElementById('btn-tab-admin').className = view === 'admin'
-        ? "px-4 py-2 rounded-lg bg-emerald-600 font-medium text-sm hover:bg-emerald-500 transition"
-        : "px-4 py-2 rounded-lg bg-emerald-900 font-medium text-sm hover:bg-emerald-700 transition";
+    if (action === 'getUnits') {
+      const units = readSheetObjects(SHEETS.CONFIG).filter(u => u.TrangThai === 'ACTIVE');
+      return jsonResponse({ ok: true, units: units });
     }
-
-    function switchAdminTab(tab) {
-      ['visits', 'units', 'admins'].forEach(t => {
-        document.getElementById('panel-' + t).classList.toggle('hidden', t !== tab);
-        document.getElementById('atab-' + t).className = t === tab
-          ? "px-4 py-2 rounded-lg bg-emerald-700 text-white text-sm font-medium"
-          : "px-4 py-2 rounded-lg bg-white text-slate-700 border text-sm font-medium hover:bg-slate-50";
-      });
-      if (tab === 'visits') loadVisits();
-      if (tab === 'units') loadUnits();
-      if (tab === 'admins') { loadUnits(); loadAdmins(); }
+    if (action === 'lookupTicket') {
+      const query = (e.parameter.q || '').trim().toLowerCase();
+      if (!query) return jsonResponse({ ok: false, error: 'Thiếu mã phiếu hoặc SĐT.' });
+      const visits = readSheetObjects(SHEETS.VISITS);
+      const found = visits.filter(v =>
+        String(v.MaPhieu).toLowerCase() === query ||
+        String(v.SDT_Khach).replace(/\D/g, '') === query.replace(/\D/g, '')
+      ).map(v => ({
+        MaPhieu: v.MaPhieu,
+        TrangThai: v.TrangThai,
+        TieuDoan: v.TieuDoan,
+        DaiDoi: v.DaiDoi,
+        TenQuanNhan: v.TenQuanNhan,
+        HoTenKhach: v.HoTenKhach,
+        NgayTham: v.NgayTham,
+        KhungGio: v.KhungGio,
+        SoNguoiDiCung: v.SoNguoiDiCung,
+        NgayTao: v.NgayTao,
+        GhiChu: v.GhiChu
+      }));
+      return jsonResponse({ ok: true, tickets: found });
     }
+    return jsonResponse({ ok: false, error: 'Action không hợp lệ.' });
+  } catch (err) {
+    return jsonResponse({ ok: false, error: err.message });
+  }
+}
 
-    // Tải danh sách đơn vị vào dropdown
-    async function loadUnits() {
-      try {
-        const data = await callApi({ action: 'get_units' });
-        if (!data.ok) return;
-        cachedUnits = data.units || [];
-        const options = cachedUnits.map(u => `<option value="${u.unit_id}">${u.unit_name} (${u.unit_id})</option>`).join('');
-        const regSel = document.getElementById('reg-donvi');
-        if (regSel) regSel.innerHTML = options || '<option value="E28">Trung đoàn 28 (E28)</option>';
-        const parSel = document.getElementById('unit-parent');
-        if (parSel) parSel.innerHTML = options;
-        const admSel = document.getElementById('adm-unit');
-        if (admSel) admSel.innerHTML = options;
+function doPost(e) {
+  const lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(15000);
+    const body = JSON.parse(e.postData.contents || '{}');
+    const action = body.action || '';
 
-        const tbody = document.getElementById('units-tbody');
-        if (tbody) {
-          tbody.innerHTML = cachedUnits.length
-            ? cachedUnits.map(u => `<tr><td class="p-2.5 font-medium">${u.unit_id}</td><td class="p-2.5">${u.unit_name}</td><td class="p-2.5">${u.parent_id || '-'}</td><td class="p-2.5">${u.unit_type}</td></tr>`).join('')
-            : '<tr><td colspan="4" class="p-4 text-center text-slate-500">Chưa có đơn vị nào.</td></tr>';
-        }
-      } catch (e) {}
+    switch (action) {
+      case 'setup':
+        return jsonResponse({ ok: true, message: setupDatabase() });
+      case 'registerVisit':
+        return jsonResponse(handleRegisterVisit(body.data || {}));
+      case 'login':
+        return jsonResponse(handleLogin(body.username, body.passwordHash));
+      case 'getDashboardData':
+        return jsonResponse(handleGetDashboardData(body.auth || {}));
+      case 'updateVisitStatus':
+        return jsonResponse(handleUpdateVisitStatus(body.auth || {}, body.maPhieu, body.status, body.note));
+      case 'importSoldiers':
+        return jsonResponse(handleImportSoldiers(body.auth || {}, body.soldiers || [], body.replaceUnit || false));
+      case 'deleteSoldier':
+        return jsonResponse(handleDeleteSoldier(body.auth || {}, body.maQN));
+      case 'addSoldier':
+        return jsonResponse(handleAddSoldier(body.auth || {}, body.soldier || {}));
+      case 'saveUnit':
+        return jsonResponse(handleSaveUnit(body.auth || {}, body.unit || {}, body.originalCode || ''));
+      case 'deleteUnit':
+        return jsonResponse(handleDeleteUnit(body.auth || {}, body.maDonVi));
+      case 'listUsers':
+        return jsonResponse(handleListUsers(body.auth || {}));
+      case 'saveUser':
+        return jsonResponse(handleSaveUser(body.auth || {}, body.user || {}, body.originalUsername || ''));
+      case 'deleteUser':
+        return jsonResponse(handleDeleteUser(body.auth || {}, body.username));
+      case 'lookupForGuard':
+        return jsonResponse(handleLookupForGuard(body.auth || {}, body.maPhieu));
+      case 'checkInVisit':
+        return jsonResponse(handleCheckInVisit(body.auth || {}, body.maPhieu));
+      case 'changePassword':
+        return jsonResponse(handleChangePassword(body.auth || {}, body.newPasswordHash));
+      default:
+        return jsonResponse({ ok: false, error: 'Không hỗ trợ action: ' + action });
     }
+  } catch (err) {
+    return jsonResponse({ ok: false, error: 'Lỗi hệ thống: ' + err.message });
+  } finally {
+    try { lock.releaseLock(); } catch (_) {}
+  }
+}
 
-    // Đăng ký thăm (công khai)
-    document.getElementById('form-register').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const statusEl = document.getElementById('reg-status');
-      statusEl.textContent = "Đang gửi...";
-      statusEl.className = "text-sm font-medium text-blue-600";
-      try {
-        const data = await callApi({
-          action: "register_visit",
-          payload: {
-            maQN: document.getElementById('reg-maqn').value.trim(),
-            unit_id: document.getElementById('reg-donvi').value,
-            hoTen: document.getElementById('reg-hoten').value.trim(),
-            sdt: document.getElementById('reg-sdt').value.trim(),
-            moiQuanHe: document.getElementById('reg-quanhe').value,
-            ngayTham: document.getElementById('reg-ngay').value
-          }
-        });
-        if (data.ok) {
-          statusEl.textContent = `Thành công! Mã phiếu của bạn: ${data.visit_id}`;
-          statusEl.className = "text-sm font-medium text-emerald-700";
-          e.target.reset();
-        } else {
-          statusEl.textContent = data.error || "Có lỗi xảy ra.";
-          statusEl.className = "text-sm font-medium text-red-600";
-        }
-      } catch (err) {
-        statusEl.textContent = "Không kết nối được API.";
-        statusEl.className = "text-sm font-medium text-red-600";
+// ==================== QUẢN LÝ ĐƠN VỊ ====================
+function handleSaveUnit(auth, unit, originalCode) {
+  const user = verifyAuth(auth);
+  if (!user || user.Role !== 'REGIMENT') {
+    return { ok: false, error: 'Chỉ tài khoản cấp Trung đoàn (E28) mới có quyền thêm/sửa đơn vị.' };
+  }
+  const ma = String(unit.MaDonVi || '').trim().toUpperCase();
+  const ten = String(unit.TenDonVi || '').trim();
+  const cap = String(unit.CapDonVi || 'COMPANY').trim();
+  const cha = String(unit.DonViCapTren || (cap === 'BATTALION' ? 'E28' : '')).trim().toUpperCase();
+  const st = String(unit.TrangThai || 'ACTIVE').trim();
+  if (!ma || !ten) return { ok: false, error: 'Thiếu Mã đơn vị hoặc Tên đơn vị.' };
+
+  const ss = getSpreadsheet();
+  const sh = ss.getSheetByName(SHEETS.CONFIG);
+  const data = sh.getDataRange().getValues();
+  const lookup = String(originalCode || ma).trim().toUpperCase();
+
+  for (let i = 1; i < data.length; i++) {
+    if (String(data[i][0]).trim().toUpperCase() === lookup) {
+      sh.getRange(i + 1, 1, 1, 5).setValues([[ma, ten, cap, cha, st]]);
+      logAction(user.Username, user.Role, user.UnitCode, 'UPDATE_UNIT', ma + ' - ' + ten);
+      return { ok: true, mode: 'updated', unit: { MaDonVi: ma, TenDonVi: ten, CapDonVi: cap, DonViCapTren: cha, TrangThai: st } };
+    }
+  }
+
+  sh.appendRow([ma, ten, cap, cha, st]);
+  logAction(user.Username, user.Role, user.UnitCode, 'ADD_UNIT', ma + ' - ' + ten);
+  return { ok: true, mode: 'added', unit: { MaDonVi: ma, TenDonVi: ten, CapDonVi: cap, DonViCapTren: cha, TrangThai: st } };
+}
+
+function handleDeleteUnit(auth, maDonVi) {
+  const user = verifyAuth(auth);
+  if (!user || user.Role !== 'REGIMENT') {
+    return { ok: false, error: 'Chỉ tài khoản cấp Trung đoàn (E28) mới có quyền xóa đơn vị.' };
+  }
+  const ma = String(maDonVi || '').trim().toUpperCase();
+  if (ma === 'E28') return { ok: false, error: 'Không thể xóa đơn vị gốc Trung đoàn 28 (E28).' };
+
+  const ss = getSpreadsheet();
+  const sh = ss.getSheetByName(SHEETS.CONFIG);
+  const data = sh.getDataRange().getValues();
+  for (let i = data.length - 1; i >= 1; i--) {
+    if (String(data[i][0]).trim().toUpperCase() === ma) {
+      sh.deleteRow(i + 1);
+      logAction(user.Username, user.Role, user.UnitCode, 'DELETE_UNIT', ma);
+      return { ok: true, maDonVi: ma };
+    }
+  }
+  return { ok: false, error: 'Không tìm thấy đơn vị: ' + ma };
+}
+
+// ==================== QUẢN LÝ NHIỀU TÀI KHOẢN CÁN BỘ / ĐƠN VỊ ====================
+function handleListUsers(auth) {
+  const user = verifyAuth(auth);
+  if (!user || user.Role !== 'REGIMENT') {
+    return { ok: false, error: 'Chỉ tài khoản cấp Trung đoàn (E28) mới được quản lý tài khoản.' };
+  }
+  const users = readSheetObjects(SHEETS.USERS).map(u => ({
+    Username: u.Username,
+    Role: u.Role,
+    UnitCode: u.UnitCode,
+    FullName: u.FullName,
+    Rank: u.Rank,
+    Phone: u.Phone,
+    Status: u.Status
+  }));
+  return { ok: true, users: users };
+}
+
+function handleSaveUser(auth, u, originalUsername) {
+  const admin = verifyAuth(auth);
+  if (!admin || admin.Role !== 'REGIMENT') {
+    return { ok: false, error: 'Chỉ tài khoản cấp Trung đoàn (E28) mới có quyền thêm/sửa tài khoản.' };
+  }
+  const username = String(u.Username || '').trim().toLowerCase();
+  const fullName = String(u.FullName || '').trim();
+  const role = String(u.Role || 'COMPANY').trim();
+  const unitCode = String(u.UnitCode || '').trim().toUpperCase();
+  const rank = String(u.Rank || '').trim();
+  const phone = String(u.Phone || '').trim();
+  const status = String(u.Status || 'ACTIVE').trim();
+  const passHash = String(u.PasswordHash || '').trim();
+
+  if (!username || !fullName || !unitCode) {
+    return { ok: false, error: 'Thiếu Username, Họ tên hoặc Mã đơn vị.' };
+  }
+
+  const ss = getSpreadsheet();
+  const sh = ss.getSheetByName(SHEETS.USERS);
+  const data = sh.getDataRange().getValues();
+  const lookup = String(originalUsername || username).trim().toLowerCase();
+
+  for (let i = 1; i < data.length; i++) {
+    if (String(data[i][0]).trim().toLowerCase() === lookup) {
+      const finalHash = passHash || data[i][1];
+      sh.getRange(i + 1, 1, 1, 8).setValues([[username, finalHash, role, unitCode, fullName, rank, "'" + phone, status]]);
+      logAction(admin.Username, admin.Role, admin.UnitCode, 'UPDATE_USER', username + ' (' + unitCode + ')');
+      return { ok: true, mode: 'updated' };
+    }
+  }
+
+  if (!passHash) return { ok: false, error: 'Vui lòng nhập mật khẩu cho tài khoản mới.' };
+  sh.appendRow([username, passHash, role, unitCode, fullName, rank, "'" + phone, status]);
+  logAction(admin.Username, admin.Role, admin.UnitCode, 'ADD_USER', username + ' (' + unitCode + ')');
+  return { ok: true, mode: 'added' };
+}
+
+function handleDeleteUser(auth, targetUsername) {
+  const admin = verifyAuth(auth);
+  if (!admin || admin.Role !== 'REGIMENT') {
+    return { ok: false, error: 'Chỉ tài khoản cấp Trung đoàn (E28) mới có quyền xóa tài khoản.' };
+  }
+  const target = String(targetUsername || '').trim().toLowerCase();
+  if (target === String(admin.Username).toLowerCase()) {
+    return { ok: false, error: 'Không thể tự xóa tài khoản đang đăng nhập.' };
+  }
+  const ss = getSpreadsheet();
+  const sh = ss.getSheetByName(SHEETS.USERS);
+  const data = sh.getDataRange().getValues();
+  for (let i = data.length - 1; i >= 1; i--) {
+    if (String(data[i][0]).trim().toLowerCase() === target) {
+      sh.deleteRow(i + 1);
+      logAction(admin.Username, admin.Role, admin.UnitCode, 'DELETE_USER', target);
+      return { ok: true };
+    }
+  }
+  return { ok: false, error: 'Không tìm thấy tài khoản: ' + target };
+}
+
+// ==================== VỆ BINH QUÉT QR & XÁC NHẬN VÀO CỔNG ====================
+function handleLookupForGuard(auth, maPhieu) {
+  const user = verifyAuth(auth);
+  if (!user || (user.Role !== 'GUARD' && user.Role !== 'REGIMENT')) {
+    return { ok: false, error: 'Chỉ tài khoản Vệ binh cổng hoặc Trung đoàn mới được quét mã xác nhận.' };
+  }
+  const code = String(maPhieu || '').trim().toLowerCase();
+  if (!code) return { ok: false, error: 'Mã phiếu trống.' };
+
+  const visits = readSheetObjects(SHEETS.VISITS);
+  const v = visits.find(x => String(x.MaPhieu).trim().toLowerCase() === code);
+  if (!v) return { ok: false, error: 'Không tìm thấy phiếu với mã: ' + maPhieu };
+
+  const users = readSheetObjects(SHEETS.USERS);
+  const unitAdmins = users.filter(u =>
+    String(u.UnitCode).trim().toUpperCase() === String(v.DaiDoi).trim().toUpperCase() &&
+    String(u.Status).trim() === 'ACTIVE'
+  ).map(u => ({ fullName: u.FullName, rank: u.Rank, phone: u.Phone, unitCode: u.UnitCode }));
+
+  return { ok: true, ticket: v, unitAdmins: unitAdmins };
+}
+
+function handleCheckInVisit(auth, maPhieu) {
+  const user = verifyAuth(auth);
+  if (!user || (user.Role !== 'GUARD' && user.Role !== 'REGIMENT')) {
+    return { ok: false, error: 'Không có quyền xác nhận vào cổng.' };
+  }
+  const ss = getSpreadsheet();
+  const sh = ss.getSheetByName(SHEETS.VISITS);
+  const data = sh.getDataRange().getValues();
+  const headers = data[0];
+  const idxMa = headers.indexOf('MaPhieu');
+  const idxStatus = headers.indexOf('TrangThai');
+  const idxD = headers.indexOf('TieuDoan');
+  const idxC = headers.indexOf('DaiDoi');
+  const idxQN = headers.indexOf('TenQuanNhan');
+  const idxGuest = headers.indexOf('HoTenKhach');
+  const idxCount = headers.indexOf('SoNguoiDiCung');
+
+  for (let i = 1; i < data.length; i++) {
+    if (String(data[i][idxMa]).trim().toLowerCase() === String(maPhieu || '').trim().toLowerCase()) {
+      const currentStatus = String(data[i][idxStatus]);
+      if (currentStatus !== 'DA_DUYET' && currentStatus !== 'DA_VAO_CONG') {
+        return { ok: false, error: 'Phiếu này chưa được phê duyệt (Trạng thái: ' + currentStatus + ').' };
       }
-    });
+      const now = new Date().toISOString();
+      sh.getRange(i + 1, idxStatus + 1).setValue('DA_VAO_CONG');
+      logAction(user.Username, user.Role, user.UnitCode, 'CHECK_IN_GATE', maPhieu + ' đã vào cổng');
 
-    // Đăng nhập Admin
-    document.getElementById('form-login').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const statusEl = document.getElementById('login-status');
-      statusEl.textContent = "Đang xác thực...";
-      try {
-        const data = await callApi({
-          action: "login",
-          username: document.getElementById('login-user').value.trim(),
-          password: document.getElementById('login-pass').value.trim()
-        });
-        if (data.ok) {
-          currentSession = data.admin;
-          document.getElementById('user-name').textContent = currentSession.full_name;
-          document.getElementById('user-role').textContent = currentSession.role;
-          document.getElementById('user-unit').textContent = currentSession.scope_unit_id;
-          document.getElementById('admin-login-box').classList.add('hidden');
-          document.getElementById('admin-dashboard').classList.remove('hidden');
-          statusEl.textContent = "";
-          switchAdminTab('visits');
-        } else {
-          statusEl.textContent = data.error || "Sai tài khoản hoặc mật khẩu.";
-        }
-      } catch (err) {
-        statusEl.textContent = "Lỗi kết nối máy chủ.";
+      const users = readSheetObjects(SHEETS.USERS);
+      const daiDoi = String(data[i][idxC]);
+      const tieuDoan = String(data[i][idxD]);
+      const unitAdmins = users.filter(u =>
+        String(u.UnitCode).trim().toUpperCase() === daiDoi.toUpperCase() &&
+        String(u.Status).trim() === 'ACTIVE'
+      ).map(u => ({ fullName: u.FullName, rank: u.Rank, phone: u.Phone, unitCode: u.UnitCode }));
+
+      return {
+        ok: true,
+        maPhieu: maPhieu,
+        status: 'DA_VAO_CONG',
+        checkInTime: now,
+        ticket: {
+          MaPhieu: maPhieu,
+          TieuDoan: tieuDoan,
+          DaiDoi: daiDoi,
+          TenQuanNhan: data[i][idxQN],
+          HoTenKhach: data[i][idxGuest],
+          SoNguoiDiCung: data[i][idxCount]
+        },
+        unitAdmins: unitAdmins
+      };
+    }
+  }
+  return { ok: false, error: 'Không tìm thấy mã phiếu: ' + maPhieu };
+}
+
+// ==================== NGHIỆP VỤ ĐĂNG KÝ, DUYỆT PHIẾU & QUÂN NHÂN ====================
+function handleRegisterVisit(data) {
+  const ss = getSpreadsheet();
+  const sh = ss.getSheetByName(SHEETS.VISITS) || (setupDatabase(), ss.getSheetByName(SHEETS.VISITS));
+  const maPhieu = data.MaPhieu || generateTicketCode(data.DaiDoi || 'E28');
+  const now = new Date().toISOString();
+  sh.appendRow([
+    maPhieu, now, 'CHO_DUYET', data.TieuDoan || '', data.DaiDoi || '', data.MaQN || '',
+    data.TenQuanNhan || '', data.HoTenKhach || '', data.QuanHe || '',
+    "'" + (data.SDT_Khach || ''), "'" + (data.CCCD_Khach || ''), Number(data.SoNguoiDiCung || 1),
+    data.NgayTham || '', data.KhungGio || 'Sáng (07:30 - 11:00)', data.BienSoXe || '',
+    data.GhiChu || '', '', '', data.PayloadMaHoa || ''
+  ]);
+  logAction('PUBLIC', 'GUEST', data.DaiDoi || 'E28', 'REGISTER_VISIT', 'Mã phiếu: ' + maPhieu);
+  return { ok: true, maPhieu: maPhieu, ngayTao: now };
+}
+
+function handleLogin(username, passwordHash) {
+  const users = readSheetObjects(SHEETS.USERS);
+  const u = users.find(x =>
+    String(x.Username).trim().toLowerCase() === String(username || '').trim().toLowerCase() &&
+    String(x.PasswordHash).trim() === String(passwordHash || '').trim() &&
+    String(x.Status).trim() === 'ACTIVE'
+  );
+  if (!u) return { ok: false, error: 'Sai tài khoản hoặc mật khẩu!' };
+  logAction(u.Username, u.Role, u.UnitCode, 'LOGIN', 'Đăng nhập hệ thống');
+  return {
+    ok: true,
+    user: { username: u.Username, role: u.Role, unitCode: u.UnitCode, fullName: u.FullName, rank: u.Rank, phone: u.Phone }
+  };
+}
+
+function verifyAuth(auth) {
+  if (!auth || !auth.username || !auth.passwordHash) return null;
+  const users = readSheetObjects(SHEETS.USERS);
+  return users.find(x =>
+    String(x.Username).toLowerCase() === String(auth.username).toLowerCase() &&
+    String(x.PasswordHash) === String(auth.passwordHash) &&
+    String(x.Status) === 'ACTIVE'
+  ) || null;
+}
+
+function isUnitAllowed(user, targetBattalion, targetCompany) {
+  if (user.Role === 'REGIMENT' || user.Role === 'GUARD') return true;
+  if (user.Role === 'BATTALION') return String(targetBattalion) === String(user.UnitCode);
+  if (user.Role === 'COMPANY') return String(targetCompany) === String(user.UnitCode);
+  return false;
+}
+
+function handleGetDashboardData(auth) {
+  const user = verifyAuth(auth);
+  if (!user) return { ok: false, error: 'Phiên đăng nhập không hợp lệ.' };
+  const allSoldiers = readSheetObjects(SHEETS.SOLDIERS);
+  const allVisits = readSheetObjects(SHEETS.VISITS);
+  const units = readSheetObjects(SHEETS.CONFIG);
+  return {
+    ok: true,
+    user: { username: user.Username, role: user.Role, unitCode: user.UnitCode, fullName: user.FullName, rank: user.Rank },
+    units: units,
+    soldiers: allSoldiers.filter(s => isUnitAllowed(user, s.TieuDoan, s.DaiDoi)),
+    visits: allVisits.filter(v => isUnitAllowed(user, v.TieuDoan, v.DaiDoi))
+  };
+}
+
+function handleUpdateVisitStatus(auth, maPhieu, status, note) {
+  const user = verifyAuth(auth);
+  if (!user) return { ok: false, error: 'Không có quyền thực hiện.' };
+  const ss = getSpreadsheet();
+  const sh = ss.getSheetByName(SHEETS.VISITS);
+  const data = sh.getDataRange().getValues();
+  const headers = data[0];
+  const idxMa = headers.indexOf('MaPhieu');
+  const idxD = headers.indexOf('TieuDoan');
+  const idxC = headers.indexOf('DaiDoi');
+  const idxStatus = headers.indexOf('TrangThai');
+  const idxNote = headers.indexOf('GhiChu');
+  const idxApprover = headers.indexOf('NguoiDuyet');
+  const idxApprovedAt = headers.indexOf('ThoiGianDuyet');
+
+  for (let i = 1; i < data.length; i++) {
+    if (String(data[i][idxMa]) === String(maPhieu)) {
+      if (!isUnitAllowed(user, data[i][idxD], data[i][idxC])) {
+        return { ok: false, error: 'Bạn không có quyền duyệt phiếu của đơn vị này.' };
       }
-    });
-
-    function logout() {
-      currentSession = null;
-      document.getElementById('admin-login-box').classList.remove('hidden');
-      document.getElementById('admin-dashboard').classList.add('hidden');
-      document.getElementById('form-login').reset();
+      sh.getRange(i + 1, idxStatus + 1).setValue(status);
+      if (note !== undefined && note !== '') sh.getRange(i + 1, idxNote + 1).setValue(note);
+      sh.getRange(i + 1, idxApprover + 1).setValue(user.FullName + ' (' + user.UnitCode + ')');
+      sh.getRange(i + 1, idxApprovedAt + 1).setValue(new Date().toISOString());
+      logAction(user.Username, user.Role, user.UnitCode, 'UPDATE_STATUS', maPhieu + ' -> ' + status);
+      return { ok: true, maPhieu: maPhieu, status: status };
     }
+  }
+  return { ok: false, error: 'Không tìm thấy mã phiếu: ' + maPhieu };
+}
 
-    // Load phiếu đăng ký
-    async function loadVisits() {
-      if (!currentSession) return;
-      const tbody = document.getElementById('visits-tbody');
-      tbody.innerHTML = '<tr><td colspan="8" class="p-4 text-center text-slate-500">Đang tải dữ liệu...</td></tr>';
-      try {
-        const data = await callApi({ action: 'list_visits', actor: currentSession });
-        if (!data.ok || !data.visits.length) {
-          tbody.innerHTML = '<tr><td colspan="8" class="p-4 text-center text-slate-500">Chưa có phiếu đăng ký nào.</td></tr>';
-          return;
-        }
-        tbody.innerHTML = data.visits.map(v => {
-          const badge = v.status === 'Đã duyệt' ? 'bg-emerald-100 text-emerald-800'
-            : v.status === 'Từ chối' ? 'bg-red-100 text-red-800' : 'bg-amber-100 text-amber-800';
-          return `
-            <tr class="hover:bg-slate-50">
-              <td class="p-2.5 font-medium">${v.visit_id}</td>
-              <td class="p-2.5">${v.maQN}</td>
-              <td class="p-2.5">${v.hoTenThanNhan}</td>
-              <td class="p-2.5">${v.sdt}</td>
-              <td class="p-2.5">${v.ngayTham}</td>
-              <td class="p-2.5">${v.unit_id}</td>
-              <td class="p-2.5"><span class="px-2 py-0.5 rounded text-xs font-medium ${badge}">${v.status}</span></td>
-              <td class="p-2.5 space-x-1 whitespace-nowrap">
-                <button onclick="setVisitStatus('${v.visit_id}', 'Đã duyệt')" class="px-2 py-1 bg-emerald-600 text-white rounded text-xs hover:bg-emerald-700">Duyệt</button>
-                <button onclick="setVisitStatus('${v.visit_id}', 'Từ chối')" class="px-2 py-1 bg-red-600 text-white rounded text-xs hover:bg-red-700">Từ chối</button>
-              </td>
-            </tr>`;
-        }).join('');
-      } catch (e) {
-        tbody.innerHTML = '<tr><td colspan="8" class="p-4 text-center text-red-600">Lỗi tải danh sách phiếu.</td></tr>';
+function handleAddSoldier(auth, s) {
+  const user = verifyAuth(auth);
+  if (!user) return { ok: false, error: 'Không có quyền thực hiện.' };
+  const bat = s.TieuDoan || (user.Role === 'BATTALION' ? user.UnitCode : '');
+  const com = s.DaiDoi || (user.Role === 'COMPANY' ? user.UnitCode : '');
+  if (!isUnitAllowed(user, bat, com)) return { ok: false, error: 'Không có quyền thêm quân nhân cho đơn vị này.' };
+  const ss = getSpreadsheet();
+  const sh = ss.getSheetByName(SHEETS.SOLDIERS);
+  const maQN = s.MaQN || ('QN-' + com + '-' + Math.floor(1000 + Math.random() * 9000));
+  sh.appendRow([
+    maQN, s.HoTen || '', s.CapBac || '', s.ChucVu || '', bat, com,
+    s.TrungDoi || '', s.TieuDoi || '', s.QueQuan || '', "'" + (s.SDT_GiaDinh || ''),
+    s.NgayNhapNgu || '', s.GhiChu || ''
+  ]);
+  logAction(user.Username, user.Role, user.UnitCode, 'ADD_SOLDIER', maQN + ' - ' + s.HoTen);
+  return { ok: true, maQN: maQN };
+}
+
+function handleDeleteSoldier(auth, maQN) {
+  const user = verifyAuth(auth);
+  if (!user) return { ok: false, error: 'Không có quyền thực hiện.' };
+  const ss = getSpreadsheet();
+  const sh = ss.getSheetByName(SHEETS.SOLDIERS);
+  const data = sh.getDataRange().getValues();
+  const headers = data[0];
+  const idxMa = headers.indexOf('MaQN');
+  const idxD = headers.indexOf('TieuDoan');
+  const idxC = headers.indexOf('DaiDoi');
+  for (let i = data.length - 1; i >= 1; i--) {
+    if (String(data[i][idxMa]) === String(maQN)) {
+      if (!isUnitAllowed(user, data[i][idxD], data[i][idxC])) {
+        return { ok: false, error: 'Bạn không có quyền xóa quân nhân của đơn vị khác.' };
       }
+      sh.deleteRow(i + 1);
+      logAction(user.Username, user.Role, user.UnitCode, 'DELETE_SOLDIER', maQN);
+      return { ok: true };
     }
+  }
+  return { ok: false, error: 'Không tìm thấy quân nhân.' };
+}
 
-    async function setVisitStatus(visitId, status) {
-      await callApi({ action: 'update_visit_status', actor: currentSession, visit_id: visitId, status });
-      loadVisits();
+function handleImportSoldiers(auth, soldiers, replaceUnit) {
+  const user = verifyAuth(auth);
+  if (!user) return { ok: false, error: 'Không có quyền thực hiện.' };
+  if (!Array.isArray(soldiers) || soldiers.length === 0) return { ok: false, error: 'Danh sách trống.' };
+  const ss = getSpreadsheet();
+  const sh = ss.getSheetByName(SHEETS.SOLDIERS);
+  const validRows = soldiers.filter(s => isUnitAllowed(user, s.TieuDoan, s.DaiDoi)).map(s => [
+    s.MaQN || ('QN-' + (s.DaiDoi || 'E28') + '-' + Math.floor(10000 + Math.random() * 90000)),
+    s.HoTen || '', s.CapBac || '', s.ChucVu || '', s.TieuDoan || '', s.DaiDoi || '',
+    s.TrungDoi || '', s.TieuDoi || '', s.QueQuan || '', "'" + (s.SDT_GiaDinh || ''),
+    s.NgayNhapNgu || '', s.GhiChu || ''
+  ]);
+  if (validRows.length === 0) return { ok: false, error: 'Không có dòng nào hợp lệ trong phạm vi quyền của bạn.' };
+  if (replaceUnit) {
+    const data = sh.getDataRange().getValues();
+    const headers = data[0];
+    const idxD = headers.indexOf('TieuDoan');
+    const idxC = headers.indexOf('DaiDoi');
+    for (let i = data.length - 1; i >= 1; i--) {
+      if (isUnitAllowed(user, data[i][idxD], data[i][idxC])) sh.deleteRow(i + 1);
     }
+  }
+  sh.getRange(sh.getLastRow() + 1, 1, validRows.length, 12).setValues(validRows);
+  logAction(user.Username, user.Role, user.UnitCode, 'IMPORT_SOLDIERS', 'Đã nhập ' + validRows.length + ' quân nhân');
+  return { ok: true, count: validRows.length };
+}
 
-    // Thêm đơn vị mới
-    document.getElementById('form-unit').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const msg = document.getElementById('unit-msg');
-      msg.textContent = "Đang xử lý...";
-      const data = await callApi({
-        action: 'create_unit',
-        actor: currentSession,
-        payload: {
-          unit_id: document.getElementById('unit-id').value.trim(),
-          unit_name: document.getElementById('unit-name').value.trim(),
-          parent_id: document.getElementById('unit-parent').value,
-          unit_type: document.getElementById('unit-type').value
-        }
-      });
-      msg.textContent = data.ok ? data.message : data.error;
-      msg.className = data.ok ? "text-xs font-medium text-center text-emerald-700" : "text-xs font-medium text-center text-red-600";
-      if (data.ok) { e.target.reset(); loadUnits(); }
-    });
-
-    // Load danh sách tài khoản
-    async function loadAdmins() {
-      if (!currentSession) return;
-      const tbody = document.getElementById('admins-tbody');
-      tbody.innerHTML = '<tr><td colspan="6" class="p-4 text-center text-slate-500">Đang tải...</td></tr>';
-      const data = await callApi({ action: 'list_admins', actor: currentSession });
-      if (!data.ok) {
-        tbody.innerHTML = `<tr><td colspan="6" class="p-4 text-center text-red-600">${data.error}</td></tr>`;
-        return;
-      }
-      tbody.innerHTML = data.admins.map(a => `
-        <tr class="hover:bg-slate-50">
-          <td class="p-2.5 font-medium">${a.username}</td>
-          <td class="p-2.5">${a.full_name}</td>
-          <td class="p-2.5">${a.role}</td>
-          <td class="p-2.5">${a.scope_unit_id}</td>
-          <td class="p-2.5">${a.is_locked ? '<span class="text-red-600 font-medium">Đã khóa</span>' : '<span class="text-emerald-700 font-medium">Hoạt động</span>'}</td>
-          <td class="p-2.5">
-            ${a.admin_id === currentSession.admin_id ? '<span class="text-xs text-slate-400">Hiện tại</span>'
-              : `<button onclick="toggleLock('${a.admin_id}', ${!a.is_locked})" class="px-2 py-1 rounded text-xs font-medium ${a.is_locked ? 'bg-emerald-600 text-white' : 'bg-amber-100 text-amber-800'}">${a.is_locked ? 'Mở khóa' : 'Khóa'}</button>`}
-          </td>
-        </tr>`).join('');
+function handleChangePassword(auth, newPasswordHash) {
+  const user = verifyAuth(auth);
+  if (!user) return { ok: false, error: 'Mật khẩu hiện tại không đúng.' };
+  const ss = getSpreadsheet();
+  const sh = ss.getSheetByName(SHEETS.USERS);
+  const data = sh.getDataRange().getValues();
+  for (let i = 1; i < data.length; i++) {
+    if (String(data[i][0]).toLowerCase() === String(user.Username).toLowerCase()) {
+      sh.getRange(i + 1, 2).setValue(newPasswordHash);
+      logAction(user.Username, user.Role, user.UnitCode, 'CHANGE_PASSWORD', 'Đổi mật khẩu thành công');
+      return { ok: true };
     }
+  }
+  return { ok: false, error: 'Không tìm thấy tài khoản.' };
+}
 
-    async function toggleLock(targetId, lockState) {
-      await callApi({ action: 'toggle_admin_lock', actor: currentSession, target_admin_id: targetId, lock_state: lockState });
-      loadAdmins();
-    }
+function readSheetObjects(sheetName) {
+  const ss = getSpreadsheet();
+  const sh = ss.getSheetByName(sheetName);
+  if (!sh) return [];
+  const data = sh.getDataRange().getValues();
+  if (data.length < 2) return [];
+  const headers = data[0];
+  return data.slice(1).map(row => {
+    const obj = {};
+    headers.forEach((h, i) => { obj[h] = row[i] instanceof Date ? row[i].toISOString() : row[i]; });
+    return obj;
+  });
+}
 
-    // Cấp tài khoản mới
-    document.getElementById('form-admin').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const msg = document.getElementById('adm-msg');
-      msg.textContent = "Đang tạo...";
-      const data = await callApi({
-        action: 'create_admin',
-        actor: currentSession,
-        payload: {
-          username: document.getElementById('adm-user').value.trim(),
-          full_name: document.getElementById('adm-name').value.trim(),
-          role_title: document.getElementById('adm-name').value.trim(),
-          password: document.getElementById('adm-pass').value.trim(),
-          role: document.getElementById('adm-role').value,
-          scope_unit_id: document.getElementById('adm-unit').value
-        }
-      });
-      msg.textContent = data.ok ? data.message : data.error;
-      msg.className = data.ok ? "text-xs font-medium text-center text-emerald-700" : "text-xs font-medium text-center text-red-600";
-      if (data.ok) { e.target.reset(); loadAdmins(); }
-    });
+function generateTicketCode(unitCode) {
+  const d = new Date();
+  const yy = String(d.getFullYear()).slice(-2);
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const dd = String(d.getDate()).padStart(2, '0');
+  return 'E28-' + String(unitCode).replace(/[^A-Z0-9]/gi, '') + '-' + yy + mm + dd + '-' + Math.floor(1000 + Math.random() * 9000);
+}
 
-    // Khởi tạo danh sách đơn vị ngay khi mở trang
-    loadUnits();
-  </script>
-</body>
-</html>
+function logAction(user, role, unitCode, action, detail) {
+  try {
+    const sh = getSpreadsheet().getSheetByName(SHEETS.LOGS);
+    if (sh) sh.appendRow([new Date().toISOString(), user, role, unitCode, action, detail]);
+  } catch (_) {}
+}
+
+function jsonResponse(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+}
