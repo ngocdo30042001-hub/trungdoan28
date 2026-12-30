@@ -88,13 +88,13 @@
           <form id="visitForm" onsubmit="submitVisit(event)" class="space-y-4">
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label class="block text-xs font-bold text-slate-700 mb-1">1. Chọn Tiểu đoàn <span class="text-red-500">*</span></label>
+                <label class="block text-xs font-bold text-slate-700 mb-1">1. Chọn Tiểu đoàn / Khối <span class="text-red-500">*</span></label>
                 <select id="fBattalion" required onchange="onBattalionChange()" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:ring-2 focus:ring-green-700 outline-none bg-white">
                   <option value="">-- Chọn Tiểu đoàn --</option>
                 </select>
               </div>
               <div>
-                <label class="block text-xs font-bold text-slate-700 mb-1">2. Chọn Đại đội <span class="text-red-500">*</span></label>
+                <label class="block text-xs font-bold text-slate-700 mb-1">2. Chọn Đại đội / Trung đội <span class="text-red-500">*</span></label>
                 <select id="fCompany" required class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:ring-2 focus:ring-green-700 outline-none bg-white">
                   <option value="">-- Chọn Đại đội --</option>
                 </select>
@@ -350,22 +350,41 @@
           </form>
         </div>
 
-        <div class="card rounded-2xl p-5">
-          <div class="overflow-x-auto">
-            <table class="w-full text-xs text-left border-collapse">
-              <thead>
-                <tr class="bg-green-900 text-yellow-200">
-                  <th class="p-2.5 rounded-tl-lg">Họ và tên</th>
-                  <th class="p-2.5">Ngày sinh</th>
-                  <th class="p-2.5">Cấp bậc / Chức vụ</th>
-                  <th class="p-2.5">Đơn vị</th>
-                  <th class="p-2.5">Quê quán</th>
-                  <th class="p-2.5">Bố mẹ</th>
-                  <th class="p-2.5 rounded-tr-lg text-center">Thao tác</th>
-                </tr>
-              </thead>
-              <tbody id="soldiersTableBody" class="divide-y divide-slate-200"></tbody>
-            </table>
+        <div class="card rounded-2xl p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
+            <div>
+              <h3 class="text-sm font-extrabold text-green-900 uppercase">Danh Sách Quân Nhân Theo Đơn Vị</h3>
+              <p class="text-[11px] text-slate-500">Chọn vào từng đơn vị để mở danh sách chi tiết (tránh hiển thị tràn màn hình khi quân số lớn).</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <input id="soldierSearchInput" oninput="renderSoldiersTable()" type="text" placeholder="Tìm nhanh tên / quê quán..." class="rounded-lg border border-slate-300 px-3 py-1.5 text-xs w-52" />
+              <button id="btnBackToUnits" onclick="selectedSoldierUnit = ''; renderSoldiersTable();" class="hidden text-xs bg-slate-200 hover:bg-slate-300 px-3 py-1.5 rounded-lg font-bold">← Quay lại danh sách đơn vị</button>
+            </div>
+          </div>
+
+          <div id="soldierUnitGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+
+          <div id="soldierDetailWrap" class="hidden space-y-2">
+            <div class="flex items-center justify-between bg-green-50 border border-green-200 rounded-xl px-4 py-2">
+              <span id="soldierDetailTitle" class="text-xs font-extrabold text-green-900 uppercase"></span>
+              <span id="soldierDetailCount" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-green-900 text-yellow-200"></span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs text-left border-collapse">
+                <thead>
+                  <tr class="bg-green-900 text-yellow-200">
+                    <th class="p-2.5 rounded-tl-lg">Họ và tên</th>
+                    <th class="p-2.5">Ngày sinh</th>
+                    <th class="p-2.5">Cấp bậc / Chức vụ</th>
+                    <th class="p-2.5">Đơn vị chi tiết</th>
+                    <th class="p-2.5">Quê quán</th>
+                    <th class="p-2.5">Bố mẹ</th>
+                    <th class="p-2.5 rounded-tr-lg text-center">Thao tác</th>
+                  </tr>
+                </thead>
+                <tbody id="soldiersTableBody" class="divide-y divide-slate-200"></tbody>
+              </table>
+            </div>
           </div>
         </div>
       </div>
@@ -395,6 +414,7 @@
             <label class="block text-[11px] font-bold text-slate-600 mb-1">Cấp đơn vị</label>
             <select id="uLevel" onchange="onUnitLevelChange()" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs bg-white">
               <option value="COMPANY">Đại đội (COMPANY)</option>
+              <option value="PLATOON">Trung đội (PLATOON)</option>
               <option value="BATTALION">Tiểu đoàn (BATTALION)</option>
             </select>
           </div>
@@ -449,6 +469,7 @@
           <input id="uaRank" placeholder="Cấp bậc / Chức vụ" class="rounded-lg border border-slate-300 px-3 py-2 text-xs" />
           <select id="uaRole" class="rounded-lg border border-slate-300 px-3 py-2 text-xs bg-white">
             <option value="COMPANY">Đại đội (COMPANY)</option>
+            <option value="PLATOON">Trung đội (PLATOON)</option>
             <option value="BATTALION">Tiểu đoàn (BATTALION)</option>
             <option value="REGIMENT">Trung đoàn (REGIMENT)</option>
             <option value="GUARD">Vệ binh cổng (GUARD)</option>
@@ -503,6 +524,20 @@
     </section>
   </main>
 
+  <!-- ALERT DETAIL MODAL -->
+  <div id="alertModal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-2xl w-full p-5 shadow-2xl space-y-3 max-h-[85vh] flex flex-col">
+      <div class="flex items-center justify-between border-b pb-2">
+        <h3 id="alertModalTitle" class="font-extrabold text-green-900 text-sm uppercase">Chi tiết cảnh báo</h3>
+        <button onclick="document.getElementById('alertModal').classList.add('hidden')" class="text-slate-400 hover:text-slate-700 font-bold text-lg">✕</button>
+      </div>
+      <div id="alertModalBody" class="overflow-y-auto text-xs space-y-2 pr-1"></div>
+      <div class="flex justify-end pt-2 border-t">
+        <button onclick="document.getElementById('alertModal').classList.add('hidden')" class="px-4 py-1.5 rounded-xl text-xs font-bold bg-slate-200 hover:bg-slate-300">Đóng</button>
+      </div>
+    </div>
+  </div>
+
   <!-- CONFIG & SECURITY MODAL -->
   <div id="configModal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4">
@@ -551,21 +586,42 @@
   <script>
     const DEFAULT_UNITS = [
       { MaDonVi: 'E28', TenDonVi: 'Trung đoàn 28', CapDonVi: 'REGIMENT', DonViCapTren: '', TrangThai: 'ACTIVE' },
+      // Các Đại đội trực thuộc Trung đoàn 28
+      { MaDonVi: 'C14', TenDonVi: 'Đại đội 14', CapDonVi: 'COMPANY', DonViCapTren: 'E28', TrangThai: 'ACTIVE' },
+      { MaDonVi: 'C15', TenDonVi: 'Đại đội 15', CapDonVi: 'COMPANY', DonViCapTren: 'E28', TrangThai: 'ACTIVE' },
+      { MaDonVi: 'C16', TenDonVi: 'Đại đội 16', CapDonVi: 'COMPANY', DonViCapTren: 'E28', TrangThai: 'ACTIVE' },
+      { MaDonVi: 'C17', TenDonVi: 'Đại đội 17', CapDonVi: 'COMPANY', DonViCapTren: 'E28', TrangThai: 'ACTIVE' },
+      { MaDonVi: 'C18', TenDonVi: 'Đại đội 18', CapDonVi: 'COMPANY', DonViCapTren: 'E28', TrangThai: 'ACTIVE' },
+      { MaDonVi: 'C20', TenDonVi: 'Đại đội 20', CapDonVi: 'COMPANY', DonViCapTren: 'E28', TrangThai: 'ACTIVE' },
+      { MaDonVi: 'C24', TenDonVi: 'Đại đội 24', CapDonVi: 'COMPANY', DonViCapTren: 'E28', TrangThai: 'ACTIVE' },
+      { MaDonVi: 'C25', TenDonVi: 'Đại đội 25', CapDonVi: 'COMPANY', DonViCapTren: 'E28', TrangThai: 'ACTIVE' },
+      // Tiểu đoàn 1 & các đơn vị trực thuộc
       { MaDonVi: 'D1', TenDonVi: 'Tiểu đoàn 1', CapDonVi: 'BATTALION', DonViCapTren: 'E28', TrangThai: 'ACTIVE' },
-      { MaDonVi: 'D2', TenDonVi: 'Tiểu đoàn 2', CapDonVi: 'BATTALION', DonViCapTren: 'E28', TrangThai: 'ACTIVE' },
-      { MaDonVi: 'D3', TenDonVi: 'Tiểu đoàn 3', CapDonVi: 'BATTALION', DonViCapTren: 'E28', TrangThai: 'ACTIVE' },
       { MaDonVi: 'C1-D1', TenDonVi: 'Đại đội 1 - D1', CapDonVi: 'COMPANY', DonViCapTren: 'D1', TrangThai: 'ACTIVE' },
       { MaDonVi: 'C2-D1', TenDonVi: 'Đại đội 2 - D1', CapDonVi: 'COMPANY', DonViCapTren: 'D1', TrangThai: 'ACTIVE' },
       { MaDonVi: 'C3-D1', TenDonVi: 'Đại đội 3 - D1', CapDonVi: 'COMPANY', DonViCapTren: 'D1', TrangThai: 'ACTIVE' },
       { MaDonVi: 'C4-D1', TenDonVi: 'Đại đội 4 - D1', CapDonVi: 'COMPANY', DonViCapTren: 'D1', TrangThai: 'ACTIVE' },
+      { MaDonVi: 'BTT-D1', TenDonVi: 'Trung đội Thông tin - D1', CapDonVi: 'PLATOON', DonViCapTren: 'D1', TrangThai: 'ACTIVE' },
+      { MaDonVi: 'BSCT-D1', TenDonVi: 'Trung đội súng chống tăng - D1', CapDonVi: 'PLATOON', DonViCapTren: 'D1', TrangThai: 'ACTIVE' },
+      { MaDonVi: 'B127-D1', TenDonVi: 'Trung đội 12.7mm - D1', CapDonVi: 'PLATOON', DonViCapTren: 'D1', TrangThai: 'ACTIVE' },
+      // Tiểu đoàn 2 & các đơn vị trực thuộc
+      { MaDonVi: 'D2', TenDonVi: 'Tiểu đoàn 2', CapDonVi: 'BATTALION', DonViCapTren: 'E28', TrangThai: 'ACTIVE' },
       { MaDonVi: 'C5-D2', TenDonVi: 'Đại đội 5 - D2', CapDonVi: 'COMPANY', DonViCapTren: 'D2', TrangThai: 'ACTIVE' },
       { MaDonVi: 'C6-D2', TenDonVi: 'Đại đội 6 - D2', CapDonVi: 'COMPANY', DonViCapTren: 'D2', TrangThai: 'ACTIVE' },
       { MaDonVi: 'C7-D2', TenDonVi: 'Đại đội 7 - D2', CapDonVi: 'COMPANY', DonViCapTren: 'D2', TrangThai: 'ACTIVE' },
       { MaDonVi: 'C8-D2', TenDonVi: 'Đại đội 8 - D2', CapDonVi: 'COMPANY', DonViCapTren: 'D2', TrangThai: 'ACTIVE' },
+      { MaDonVi: 'BTT-D2', TenDonVi: 'Trung đội Thông tin - D2', CapDonVi: 'PLATOON', DonViCapTren: 'D2', TrangThai: 'ACTIVE' },
+      { MaDonVi: 'BSCT-D2', TenDonVi: 'Trung đội súng chống tăng - D2', CapDonVi: 'PLATOON', DonViCapTren: 'D2', TrangThai: 'ACTIVE' },
+      { MaDonVi: 'B127-D2', TenDonVi: 'Trung đội 12.7mm - D2', CapDonVi: 'PLATOON', DonViCapTren: 'D2', TrangThai: 'ACTIVE' },
+      // Tiểu đoàn 3 & các đơn vị trực thuộc
+      { MaDonVi: 'D3', TenDonVi: 'Tiểu đoàn 3', CapDonVi: 'BATTALION', DonViCapTren: 'E28', TrangThai: 'ACTIVE' },
       { MaDonVi: 'C9-D3', TenDonVi: 'Đại đội 9 - D3', CapDonVi: 'COMPANY', DonViCapTren: 'D3', TrangThai: 'ACTIVE' },
       { MaDonVi: 'C10-D3', TenDonVi: 'Đại đội 10 - D3', CapDonVi: 'COMPANY', DonViCapTren: 'D3', TrangThai: 'ACTIVE' },
       { MaDonVi: 'C11-D3', TenDonVi: 'Đại đội 11 - D3', CapDonVi: 'COMPANY', DonViCapTren: 'D3', TrangThai: 'ACTIVE' },
-      { MaDonVi: 'C12-D3', TenDonVi: 'Đại đội 12 - D3', CapDonVi: 'COMPANY', DonViCapTren: 'D3', TrangThai: 'ACTIVE' }
+      { MaDonVi: 'C12-D3', TenDonVi: 'Đại đội 12 - D3', CapDonVi: 'COMPANY', DonViCapTren: 'D3', TrangThai: 'ACTIVE' },
+      { MaDonVi: 'BTT-D3', TenDonVi: 'Trung đội Thông tin - D3', CapDonVi: 'PLATOON', DonViCapTren: 'D3', TrangThai: 'ACTIVE' },
+      { MaDonVi: 'BSCT-D3', TenDonVi: 'Trung đội súng chống tăng - D3', CapDonVi: 'PLATOON', DonViCapTren: 'D3', TrangThai: 'ACTIVE' },
+      { MaDonVi: 'B127-D3', TenDonVi: 'Trung đội 12.7mm - D3', CapDonVi: 'PLATOON', DonViCapTren: 'D3', TrangThai: 'ACTIVE' }
     ];
 
     const DEMO_HASH = '8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92'; // 123456
@@ -583,7 +639,7 @@
     let state = {
       gasUrl: localStorage.getItem('E28_GAS_URL') || '',
       aesKey: localStorage.getItem('E28_AES_KEY') || '',
-      units: JSON.parse(localStorage.getItem('E28_UNITS') || 'null') || [...DEFAULT_UNITS],
+      units: JSON.parse(localStorage.getItem('E28_UNITS_V6') || 'null') || [...DEFAULT_UNITS],
       auth: null,
       user: null,
       visits: JSON.parse(localStorage.getItem('E28_VISITS') || '[]'),
@@ -609,7 +665,7 @@
       if (!unitCode) return '';
       const u = state.units.find(x => String(x.MaDonVi).toUpperCase() === String(unitCode).toUpperCase());
       if (u) {
-        if (u.CapDonVi === 'COMPANY' && u.DonViCapTren) {
+        if ((u.CapDonVi === 'COMPANY' || u.CapDonVi === 'PLATOON') && u.DonViCapTren) {
           const parent = state.units.find(p => String(p.MaDonVi).toUpperCase() === String(u.DonViCapTren).toUpperCase());
           const compName = String(u.TenDonVi || '').replace(/\s*-\s*D\d+$/i, '').trim();
           return parent ? `${compName}, ${parent.TenDonVi}` : compName;
@@ -737,7 +793,7 @@
     function saveLocal() {
       localStorage.setItem('E28_VISITS', JSON.stringify(state.visits));
       localStorage.setItem('E28_SOLDIERS', JSON.stringify(state.soldiers));
-      localStorage.setItem('E28_UNITS', JSON.stringify(state.units));
+      localStorage.setItem('E28_UNITS_V6', JSON.stringify(state.units));
     }
 
     function updateConnBadge() {
@@ -768,6 +824,9 @@
     }
 
     function switchTab(name) {
+      if (state.user && state.user.role === 'GUARD' && name !== 'guard') {
+        name = 'guard';
+      }
       const tabNames = {
         guest: 'Khách Đăng Ký',
         officer: 'Cán Bộ & Duyệt Phiếu',
@@ -790,18 +849,21 @@
 
     function populateBattalionSelects() {
       const bats = state.units.filter(u => u.CapDonVi === 'BATTALION' && (u.TrangThai || 'ACTIVE') === 'ACTIVE');
-      document.getElementById('fBattalion').innerHTML = '<option value="">-- Chọn Tiểu đoàn --</option>' + bats.map(b => `<option value="${escHtml(b.MaDonVi)}">${escHtml(b.TenDonVi)}</option>`).join('');
-      document.getElementById('sBat').innerHTML = bats.map(b => `<option value="${escHtml(b.MaDonVi)}">${escHtml(b.TenDonVi)}</option>`).join('');
+      const hasDirectE28 = state.units.some(u => (u.CapDonVi === 'COMPANY' || u.CapDonVi === 'PLATOON') && u.DonViCapTren === 'E28' && (u.TrangThai || 'ACTIVE') === 'ACTIVE');
+      const opts = bats.map(b => `<option value="${escHtml(b.MaDonVi)}">${escHtml(b.TenDonVi)}</option>`).join('') +
+        (hasDirectE28 ? `<option value="E28">Các Đại đội trực thuộc Trung đoàn 28</option>` : '');
+      document.getElementById('fBattalion').innerHTML = '<option value="">-- Chọn Tiểu đoàn / Khối --</option>' + opts;
+      document.getElementById('sBat').innerHTML = opts;
       onSoldierBatChange();
     }
     function onBattalionChange() {
       const bat = document.getElementById('fBattalion').value;
-      const coms = state.units.filter(u => u.CapDonVi === 'COMPANY' && u.DonViCapTren === bat && (u.TrangThai || 'ACTIVE') === 'ACTIVE');
-      document.getElementById('fCompany').innerHTML = '<option value="">-- Chọn Đại đội --</option>' + coms.map(c => `<option value="${escHtml(c.MaDonVi)}">${escHtml(formatUnitLabel(c.MaDonVi))}</option>`).join('');
+      const coms = state.units.filter(u => (u.CapDonVi === 'COMPANY' || u.CapDonVi === 'PLATOON') && u.DonViCapTren === bat && (u.TrangThai || 'ACTIVE') === 'ACTIVE');
+      document.getElementById('fCompany').innerHTML = '<option value="">-- Chọn Đại đội / Trung đội --</option>' + coms.map(c => `<option value="${escHtml(c.MaDonVi)}">${escHtml(formatUnitLabel(c.MaDonVi))}</option>`).join('');
     }
     function onSoldierBatChange() {
       const bat = document.getElementById('sBat').value;
-      const coms = state.units.filter(u => u.CapDonVi === 'COMPANY' && u.DonViCapTren === bat && (u.TrangThai || 'ACTIVE') === 'ACTIVE');
+      const coms = state.units.filter(u => (u.CapDonVi === 'COMPANY' || u.CapDonVi === 'PLATOON') && u.DonViCapTren === bat && (u.TrangThai || 'ACTIVE') === 'ACTIVE');
       document.getElementById('sCom').innerHTML = coms.map(c => `<option value="${escHtml(c.MaDonVi)}">${escHtml(formatUnitLabel(c.MaDonVi))}</option>`).join('');
     }
 
@@ -953,32 +1015,47 @@
         state.user = u;
       }
 
-      document.getElementById('loginPanel').classList.add('hidden');
-      document.getElementById('officerDashboard').classList.remove('hidden');
-      document.getElementById('soldiersLockMsg').classList.add('hidden');
-      document.getElementById('soldiersPanel').classList.remove('hidden');
       document.getElementById('btnLogout').classList.remove('hidden');
-      document.getElementById('tabBtn-units').classList.toggle('hidden', state.user.role !== 'REGIMENT');
-      document.getElementById('tabBtn-users').classList.toggle('hidden', state.user.role !== 'REGIMENT');
-      document.getElementById('tabBtn-guard').classList.toggle('hidden', state.user.role !== 'GUARD' && state.user.role !== 'REGIMENT');
-
       const ub = document.getElementById('userBadge');
       ub.classList.remove('hidden');
       ub.textContent = `${state.user.fullName} • ${formatUnitLabel(state.user.unitCode)}`;
 
-      if (state.user.role === 'GUARD') switchTab('guard');
-      else await refreshDashboard();
+      if (state.user.role === 'GUARD') {
+        // Tài khoản Vệ binh cổng chỉ được vào duy nhất mục Vệ binh quét QR
+        ['guest', 'officer', 'soldiers', 'units', 'users'].forEach(t => {
+          const btn = document.getElementById('tabBtn-' + t);
+          if (btn) btn.classList.add('hidden');
+        });
+        document.getElementById('tabBtn-guard').classList.remove('hidden');
+        switchTab('guard');
+        return;
+      }
+
+      document.getElementById('loginPanel').classList.add('hidden');
+      document.getElementById('officerDashboard').classList.remove('hidden');
+      document.getElementById('soldiersLockMsg').classList.add('hidden');
+      document.getElementById('soldiersPanel').classList.remove('hidden');
+      document.getElementById('tabBtn-units').classList.toggle('hidden', state.user.role !== 'REGIMENT');
+      document.getElementById('tabBtn-users').classList.toggle('hidden', state.user.role !== 'REGIMENT');
+      document.getElementById('tabBtn-guard').classList.toggle('hidden', state.user.role !== 'REGIMENT');
+
+      await refreshDashboard();
     }
 
     function logout() {
       stopQrScanner();
       state.auth = null;
       state.user = null;
+      selectedSoldierUnit = '';
       document.getElementById('loginPanel').classList.remove('hidden');
       document.getElementById('officerDashboard').classList.add('hidden');
       document.getElementById('soldiersLockMsg').classList.remove('hidden');
       document.getElementById('soldiersPanel').classList.add('hidden');
       document.getElementById('btnLogout').classList.add('hidden');
+      ['guest', 'officer', 'soldiers'].forEach(t => {
+        const btn = document.getElementById('tabBtn-' + t);
+        if (btn) btn.classList.remove('hidden');
+      });
       document.getElementById('tabBtn-units').classList.add('hidden');
       document.getElementById('tabBtn-users').classList.add('hidden');
       document.getElementById('tabBtn-guard').classList.add('hidden');
@@ -988,10 +1065,55 @@
 
     function isAllowed(item) {
       if (!state.user) return false;
-      if (state.user.role === 'REGIMENT' || state.user.role === 'GUARD') return true;
-      if (state.user.role === 'BATTALION') return String(item.TieuDoan) === String(state.user.unitCode);
-      if (state.user.role === 'COMPANY') return String(item.DaiDoi) === String(state.user.unitCode);
+      if (state.user.role === 'GUARD') return false;
+      if (state.user.role === 'REGIMENT') return true;
+      if (state.user.role === 'BATTALION') {
+        const uCode = String(state.user.unitCode || '').toUpperCase();
+        if (String(item.TieuDoan || '').toUpperCase() === uCode) return true;
+        const unit = state.units.find(u => String(u.MaDonVi || '').toUpperCase() === String(item.DaiDoi || '').toUpperCase());
+        return !!(unit && String(unit.DonViCapTren || '').toUpperCase() === uCode);
+      }
+      if (state.user.role === 'COMPANY' || state.user.role === 'PLATOON') {
+        return String(item.DaiDoi || '').toUpperCase() === String(state.user.unitCode || '').toUpperCase();
+      }
       return false;
+    }
+
+    let _overQuotaByUnit = {};
+    let _longNoVisitByUnit = {};
+
+    function openAlertModal(type, unitCode) {
+      const modal = document.getElementById('alertModal');
+      const title = document.getElementById('alertModalTitle');
+      const body = document.getElementById('alertModalBody');
+      if (type === 'over') {
+        const list = unitCode === '__ALL__'
+          ? Object.values(_overQuotaByUnit).flat()
+          : (_overQuotaByUnit[unitCode] || []);
+        title.textContent = unitCode === '__ALL__'
+          ? `⚠️ Vượt định mức thăm (${list.length} đ/c)`
+          : `⚠️ Vượt định mức thăm — ${formatUnitLabel(unitCode)} (${list.length} đ/c)`;
+        body.innerHTML = list.length
+          ? list.map(x => `<div class="flex justify-between items-center p-2.5 rounded-xl bg-red-50 border border-red-200">
+              <div><strong class="text-red-900">${escHtml(x.name)}</strong><div class="text-slate-600 text-[11px]">${escHtml(formatUnitLabel(x.unit))}</div></div>
+              <span class="px-2.5 py-0.5 rounded-full bg-red-600 text-white font-bold">${x.count} lượt/tháng</span>
+            </div>`).join('')
+          : '<p class="text-slate-500 italic">Không có dữ liệu.</p>';
+      } else {
+        const list = unitCode === '__ALL__'
+          ? Object.values(_longNoVisitByUnit).flat()
+          : (_longNoVisitByUnit[unitCode] || []);
+        title.textContent = unitCode === '__ALL__'
+          ? `🔔 Lâu chưa có người thăm (${list.length} đ/c)`
+          : `🔔 Lâu chưa có người thăm — ${formatUnitLabel(unitCode)} (${list.length} đ/c)`;
+        body.innerHTML = list.length
+          ? list.map(s => `<div class="flex justify-between items-center gap-2 p-2.5 rounded-xl bg-amber-50 border border-amber-200">
+              <div><strong class="text-amber-950">${escHtml(s.HoTen)}</strong><div class="text-slate-600 text-[11px]">${escHtml(formatUnitLabel(s.DaiDoi))}${s.DonViChiTiet ? ' • ' + escHtml(s.DonViChiTiet) : ''}</div></div>
+              ${s.SDT_GiaDinh ? `<button onclick="openZaloSimple('${escJs(s.SDT_GiaDinh)}')" class="px-2.5 py-1 rounded-lg bg-blue-600 text-white text-[11px] font-bold hover:bg-blue-700 shrink-0">Zalo GĐ</button>` : '<span class="text-slate-400 text-[11px] shrink-0">Chưa có SĐT</span>'}
+            </div>`).join('')
+          : '<p class="text-slate-500 italic">Không có dữ liệu.</p>';
+      }
+      modal.classList.remove('hidden');
     }
 
     function renderAlerts(mySoldiers, myVisits) {
@@ -999,13 +1121,22 @@
       const thisMonth = now.toISOString().slice(0, 7);
       const monthCounts = {};
       myVisits.filter(v => String(v.NgayTham || '').startsWith(thisMonth)).forEach(v => {
-        const key = `${v.TenQuanNhan} (${formatUnitLabel(v.DaiDoi)})`;
-        monthCounts[key] = (monthCounts[key] || 0) + 1;
+        const key = `${v.DaiDoi}||${v.TenQuanNhan}`;
+        if (!monthCounts[key]) monthCounts[key] = { name: v.TenQuanNhan, unit: v.DaiDoi, count: 0 };
+        monthCounts[key].count++;
       });
-      const overQuota = Object.entries(monthCounts).filter(([_, c]) => c >= 2);
-      document.getElementById('badgeOverQuota').textContent = overQuota.length;
-      document.getElementById('overQuotaList').innerHTML = overQuota.length
-        ? overQuota.map(([name, c]) => `<div class="flex justify-between"><span>• ${escHtml(name)}</span><strong class="text-red-700">${c} lượt/tháng</strong></div>`).join('')
+      const overQuota = Object.values(monthCounts).filter(x => x.count >= 2);
+      _overQuotaByUnit = {};
+      overQuota.forEach(x => {
+        if (!_overQuotaByUnit[x.unit]) _overQuotaByUnit[x.unit] = [];
+        _overQuotaByUnit[x.unit].push(x);
+      });
+      document.getElementById('badgeOverQuota').textContent = overQuota.length + ' đ/c';
+      const overEntries = Object.entries(_overQuotaByUnit);
+      document.getElementById('overQuotaList').innerHTML = overEntries.length
+        ? `<div class="flex flex-wrap gap-1.5 pt-0.5">` +
+          overEntries.map(([u, list]) => `<button onclick="openAlertModal('over','${escJs(u)}')" class="px-2.5 py-1 rounded-lg bg-white border border-red-300 hover:bg-red-100 text-red-900 font-bold text-[11px] transition">${escHtml(formatUnitLabel(u))}: ${list.length} đ/c</button>`).join('') +
+          `</div><button onclick="openAlertModal('over','__ALL__')" class="mt-2 text-[11px] font-bold text-red-700 hover:underline">Xem tất cả chi tiết →</button>`
         : '<p class="text-slate-500 italic">Chưa có quân nhân vượt định mức trong tháng này.</p>';
 
       const longNoVisit = mySoldiers.filter(s => {
@@ -1020,9 +1151,18 @@
         if (!latest) return true;
         return (now - latest) / (1000 * 60 * 60 * 24) > 60;
       });
-      document.getElementById('badgeLongNoVisit').textContent = longNoVisit.length;
-      document.getElementById('longNoVisitList').innerHTML = longNoVisit.length
-        ? longNoVisit.map(s => `<div class="flex justify-between items-center gap-2"><span>• ${escHtml(s.HoTen)} (${escHtml(formatUnitLabel(s.DaiDoi))})</span>${s.SDT_GiaDinh ? `<button onclick="openZaloSimple('${escJs(s.SDT_GiaDinh)}')" class="text-[10px] text-blue-700 font-bold hover:underline shrink-0">Zalo GĐ</button>` : '<span class="text-slate-400 shrink-0">Chưa có SĐT</span>'}</div>`).join('')
+      _longNoVisitByUnit = {};
+      longNoVisit.forEach(s => {
+        const u = s.DaiDoi || 'KHAC';
+        if (!_longNoVisitByUnit[u]) _longNoVisitByUnit[u] = [];
+        _longNoVisitByUnit[u].push(s);
+      });
+      document.getElementById('badgeLongNoVisit').textContent = longNoVisit.length + ' đ/c';
+      const longEntries = Object.entries(_longNoVisitByUnit);
+      document.getElementById('longNoVisitList').innerHTML = longEntries.length
+        ? `<div class="flex flex-wrap gap-1.5 pt-0.5">` +
+          longEntries.map(([u, list]) => `<button onclick="openAlertModal('long','${escJs(u)}')" class="px-2.5 py-1 rounded-lg bg-white border border-amber-300 hover:bg-amber-100 text-amber-900 font-bold text-[11px] transition">${escHtml(formatUnitLabel(u))}: ${list.length} đ/c</button>`).join('') +
+          `</div><button onclick="openAlertModal('long','__ALL__')" class="mt-2 text-[11px] font-bold text-amber-800 hover:underline">Xem tất cả chi tiết →</button>`
         : '<p class="text-slate-500 italic">Tất cả quân nhân đều có lượt thăm gần đây.</p>';
     }
 
@@ -1163,11 +1303,77 @@
     }
 
     // ==================== QUẢN LÝ QUÂN NHÂN & EXCEL (7 CỘT) ====================
+    let selectedSoldierUnit = '';
+
+    function selectSoldierUnit(unitCode) {
+      selectedSoldierUnit = unitCode;
+      renderSoldiersTable();
+    }
+
     function renderSoldiersTable() {
-      const rows = state.soldiers.filter(isAllowed);
+      const q = (document.getElementById('soldierSearchInput')?.value || '').trim().toLowerCase();
+      const allowedRows = state.soldiers.filter(isAllowed).filter(s => {
+        if (!q) return true;
+        return (`${s.HoTen} ${s.QueQuan} ${s.CapBac} ${s.ChucVu} ${s.DonViChiTiet} ${formatUnitLabel(s.DaiDoi)}`).toLowerCase().includes(q);
+      });
+
+      const grid = document.getElementById('soldierUnitGrid');
+      const wrap = document.getElementById('soldierDetailWrap');
+      const backBtn = document.getElementById('btnBackToUnits');
       const tbody = document.getElementById('soldiersTableBody');
+
+      // Tự động mở thẳng chi tiết nếu tài khoản chỉ quản lý 1 đơn vị (Đại đội / Trung đội)
+      if (state.user && (state.user.role === 'COMPANY' || state.user.role === 'PLATOON') && !selectedSoldierUnit) {
+        selectedSoldierUnit = state.user.unitCode;
+      }
+
+      if (!selectedSoldierUnit && !q) {
+        grid.classList.remove('hidden');
+        wrap.classList.add('hidden');
+        backBtn.classList.add('hidden');
+
+        // Gom nhóm theo đơn vị
+        const groups = {};
+        allowedRows.forEach(s => {
+          const code = s.DaiDoi || 'KHAC';
+          if (!groups[code]) groups[code] = [];
+          groups[code].push(s);
+        });
+        const unitCodes = Object.keys(groups).sort();
+        if (unitCodes.length === 0) {
+          grid.innerHTML = '<div class="col-span-full text-center text-slate-400 text-xs py-6">Chưa có dữ liệu quân nhân nào trong phạm vi quản lý.</div>';
+          return;
+        }
+        grid.innerHTML = unitCodes.map(code => {
+          const count = groups[code].length;
+          return `<button onclick="selectSoldierUnit('${escJs(code)}')" class="text-left p-4 rounded-xl border border-green-200 bg-green-50/60 hover:bg-green-100 hover:border-green-500 transition flex items-center justify-between gap-2">
+            <div>
+              <p class="text-xs font-extrabold text-green-900">${escHtml(formatUnitLabel(code))}</p>
+              <p class="text-[11px] text-slate-500 mt-0.5">Mã đơn vị: ${escHtml(code)}</p>
+            </div>
+            <span class="px-2.5 py-1 rounded-full bg-green-900 text-yellow-200 text-xs font-bold shrink-0">${count} đ/c</span>
+          </button>`;
+        }).join('');
+        return;
+      }
+
+      // Hiển thị danh sách chi tiết của đơn vị đã chọn (hoặc kết quả tìm kiếm)
+      grid.classList.add('hidden');
+      wrap.classList.remove('hidden');
+      const isSingleUnitRole = state.user && (state.user.role === 'COMPANY' || state.user.role === 'PLATOON');
+      backBtn.classList.toggle('hidden', isSingleUnitRole || (!!q && !selectedSoldierUnit));
+
+      const rows = selectedSoldierUnit
+        ? allowedRows.filter(s => String(s.DaiDoi || 'KHAC') === String(selectedSoldierUnit))
+        : allowedRows;
+
+      document.getElementById('soldierDetailTitle').textContent = selectedSoldierUnit
+        ? `Đơn vị: ${formatUnitLabel(selectedSoldierUnit)}`
+        : `Kết quả tìm kiếm: "${q}"`;
+      document.getElementById('soldierDetailCount').textContent = rows.length + ' đ/c';
+
       if (rows.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="7" class="p-4 text-center text-slate-400">Chưa có dữ liệu quân nhân.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="7" class="p-4 text-center text-slate-400">Không có quân nhân nào.</td></tr>';
         return;
       }
       tbody.innerHTML = rows.map(s => `
@@ -1175,7 +1381,7 @@
           <td class="p-2.5 font-bold text-green-900">${escHtml(s.HoTen)}</td>
           <td class="p-2.5 whitespace-nowrap">${escHtml(s.NgaySinh || '')}</td>
           <td class="p-2.5">${escHtml(s.CapBac || '')}${s.ChucVu ? ' - ' + escHtml(s.ChucVu) : ''}</td>
-          <td class="p-2.5"><strong>${escHtml(formatUnitLabel(s.DaiDoi))}</strong>${s.DonViChiTiet ? `<br/><span class="text-slate-500">${escHtml(s.DonViChiTiet)}</span>` : ''}</td>
+          <td class="p-2.5">${escHtml(s.DonViChiTiet || formatUnitLabel(s.DaiDoi))}</td>
           <td class="p-2.5">${escHtml(s.QueQuan || '')}</td>
           <td class="p-2.5">${escHtml(s.BoMe || '')}</td>
           <td class="p-2.5 text-center space-x-2 whitespace-nowrap">
@@ -1392,7 +1598,7 @@
       if (level === 'BATTALION') {
         sel.innerHTML = '<option value="E28">Trung đoàn 28</option>';
       } else {
-        const bats = state.units.filter(u => u.CapDonVi === 'BATTALION');
+        const bats = state.units.filter(u => u.CapDonVi === 'BATTALION' || u.CapDonVi === 'REGIMENT');
         sel.innerHTML = bats.map(b => `<option value="${escHtml(b.MaDonVi)}">${escHtml(b.TenDonVi)}</option>`).join('');
       }
     }
@@ -1483,7 +1689,8 @@
       const levelLabels = {
         REGIMENT: '<span class="px-2 py-0.5 rounded bg-yellow-100 text-yellow-900 font-bold">Trung đoàn</span>',
         BATTALION: '<span class="px-2 py-0.5 rounded bg-blue-100 text-blue-900 font-bold">Tiểu đoàn</span>',
-        COMPANY: '<span class="px-2 py-0.5 rounded bg-green-100 text-green-900 font-bold">Đại đội</span>'
+        COMPANY: '<span class="px-2 py-0.5 rounded bg-green-100 text-green-900 font-bold">Đại đội</span>',
+        PLATOON: '<span class="px-2 py-0.5 rounded bg-teal-100 text-teal-900 font-bold">Trung đội</span>'
       };
       tbody.innerHTML = state.units.map(u => `
         <tr class="hover:bg-green-50/50">
