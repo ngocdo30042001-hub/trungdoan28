@@ -610,13 +610,39 @@
     const DEMO_HASH = '8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92'; // 123456
     const DEMO_USERS = [
       { username: 'admin_e28', passwordHash: DEMO_HASH, role: 'REGIMENT', unitCode: 'E28', fullName: 'Trực ban Trung đoàn 28', rank: 'Trung tá', phone: '' },
-      { username: 'chihuy_d1', passwordHash: DEMO_HASH, role: 'BATTALION', unitCode: 'D1', fullName: 'Chính trị viên Tiểu đoàn 1', rank: 'Thiếu tá', phone: '' },
-      { username: 'chihuy_d2', passwordHash: DEMO_HASH, role: 'BATTALION', unitCode: 'D2', fullName: 'Chính trị viên Tiểu đoàn 2', rank: 'Thiếu tá', phone: '' },
-      { username: 'chihuy_d3', passwordHash: DEMO_HASH, role: 'BATTALION', unitCode: 'D3', fullName: 'Chính trị viên Tiểu đoàn 3', rank: 'Thiếu tá', phone: '' },
-      { username: 'c3d1', passwordHash: DEMO_HASH, role: 'COMPANY', unitCode: 'C3-D1', fullName: 'Phạm Văn Minh', rank: 'Thượng úy - Chính trị viên', phone: '0912345678' },
+      { username: 'vebinh_e28', passwordHash: DEMO_HASH, role: 'GUARD', unitCode: 'E28', fullName: 'Trực ban Vệ binh cổng E28', rank: 'Trung sĩ', phone: '' },
+      { username: 'chihuy_d1', passwordHash: DEMO_HASH, role: 'BATTALION', unitCode: 'D1', fullName: 'Chỉ huy Tiểu đoàn 1', rank: 'Thiếu tá', phone: '' },
+      { username: 'chihuy_d2', passwordHash: DEMO_HASH, role: 'BATTALION', unitCode: 'D2', fullName: 'Chỉ huy Tiểu đoàn 2', rank: 'Thiếu tá', phone: '' },
+      { username: 'chihuy_d3', passwordHash: DEMO_HASH, role: 'BATTALION', unitCode: 'D3', fullName: 'Chỉ huy Tiểu đoàn 3', rank: 'Thiếu tá', phone: '' },
+      { username: 'c14', passwordHash: DEMO_HASH, role: 'COMPANY', unitCode: 'C14', fullName: 'Cán bộ Đại đội 14', rank: 'Đại úy', phone: '' },
+      { username: 'c15', passwordHash: DEMO_HASH, role: 'COMPANY', unitCode: 'C15', fullName: 'Cán bộ Đại đội 15', rank: 'Đại úy', phone: '' },
+      { username: 'c16', passwordHash: DEMO_HASH, role: 'COMPANY', unitCode: 'C16', fullName: 'Cán bộ Đại đội 16', rank: 'Đại úy', phone: '' },
+      { username: 'c17', passwordHash: DEMO_HASH, role: 'COMPANY', unitCode: 'C17', fullName: 'Cán bộ Đại đội 17', rank: 'Đại úy', phone: '' },
+      { username: 'c18', passwordHash: DEMO_HASH, role: 'COMPANY', unitCode: 'C18', fullName: 'Cán bộ Đại đội 18', rank: 'Đại úy', phone: '' },
+      { username: 'c20', passwordHash: DEMO_HASH, role: 'COMPANY', unitCode: 'C20', fullName: 'Cán bộ Đại đội 20', rank: 'Đại úy', phone: '' },
+      { username: 'c24', passwordHash: DEMO_HASH, role: 'COMPANY', unitCode: 'C24', fullName: 'Cán bộ Đại đội 24', rank: 'Đại úy', phone: '' },
+      { username: 'c25', passwordHash: DEMO_HASH, role: 'COMPANY', unitCode: 'C25', fullName: 'Cán bộ Đại đội 25', rank: 'Đại úy', phone: '' },
       { username: 'c1d1', passwordHash: DEMO_HASH, role: 'COMPANY', unitCode: 'C1-D1', fullName: 'Cán bộ Đại đội 1 - D1', rank: 'Thượng úy', phone: '' },
       { username: 'c2d1', passwordHash: DEMO_HASH, role: 'COMPANY', unitCode: 'C2-D1', fullName: 'Cán bộ Đại đội 2 - D1', rank: 'Thượng úy', phone: '' },
-      { username: 'vebinh_e28', passwordHash: DEMO_HASH, role: 'GUARD', unitCode: 'E28', fullName: 'Trực ban Vệ binh cổng E28', rank: 'Trung sĩ', phone: '' }
+      { username: 'c3d1', passwordHash: DEMO_HASH, role: 'COMPANY', unitCode: 'C3-D1', fullName: 'Cán bộ Đại đội 3 - D1', rank: 'Thượng úy', phone: '' },
+      { username: 'c4d1', passwordHash: DEMO_HASH, role: 'COMPANY', unitCode: 'C4-D1', fullName: 'Cán bộ Đại đội 4 - D1', rank: 'Thượng úy', phone: '' },
+      { username: 'bttd1', passwordHash: DEMO_HASH, role: 'PLATOON', unitCode: 'BTT-D1', fullName: 'Cán bộ Trung đội Thông tin - D1', rank: 'Trung úy', phone: '' },
+      { username: 'bsctd1', passwordHash: DEMO_HASH, role: 'PLATOON', unitCode: 'BSCT-D1', fullName: 'Cán bộ Trung đội SCT - D1', rank: 'Trung úy', phone: '' },
+      { username: 'b127d1', passwordHash: DEMO_HASH, role: 'PLATOON', unitCode: 'B127-D1', fullName: 'Cán bộ Trung đội 12.7mm - D1', rank: 'Trung úy', phone: '' },
+      { username: 'c5d2', passwordHash: DEMO_HASH, role: 'COMPANY', unitCode: 'C5-D2', fullName: 'Cán bộ Đại đội 5 - D2', rank: 'Thượng úy', phone: '' },
+      { username: 'c6d2', passwordHash: DEMO_HASH, role: 'COMPANY', unitCode: 'C6-D2', fullName: 'Cán bộ Đại đội 6 - D2', rank: 'Thượng úy', phone: '' },
+      { username: 'c7d2', passwordHash: DEMO_HASH, role: 'COMPANY', unitCode: 'C7-D2', fullName: 'Cán bộ Đại đội 7 - D2', rank: 'Thượng úy', phone: '' },
+      { username: 'c8d2', passwordHash: DEMO_HASH, role: 'COMPANY', unitCode: 'C8-D2', fullName: 'Cán bộ Đại đội 8 - D2', rank: 'Thượng úy', phone: '' },
+      { username: 'bttd2', passwordHash: DEMO_HASH, role: 'PLATOON', unitCode: 'BTT-D2', fullName: 'Cán bộ Trung đội Thông tin - D2', rank: 'Trung úy', phone: '' },
+      { username: 'bsctd2', passwordHash: DEMO_HASH, role: 'PLATOON', unitCode: 'BSCT-D2', fullName: 'Cán bộ Trung đội SCT - D2', rank: 'Trung úy', phone: '' },
+      { username: 'b127d2', passwordHash: DEMO_HASH, role: 'PLATOON', unitCode: 'B127-D2', fullName: 'Cán bộ Trung đội 12.7mm - D2', rank: 'Trung úy', phone: '' },
+      { username: 'c9d3', passwordHash: DEMO_HASH, role: 'COMPANY', unitCode: 'C9-D3', fullName: 'Cán bộ Đại đội 9 - D3', rank: 'Thượng úy', phone: '' },
+      { username: 'c10d3', passwordHash: DEMO_HASH, role: 'COMPANY', unitCode: 'C10-D3', fullName: 'Cán bộ Đại đội 10 - D3', rank: 'Thượng úy', phone: '' },
+      { username: 'c11d3', passwordHash: DEMO_HASH, role: 'COMPANY', unitCode: 'C11-D3', fullName: 'Cán bộ Đại đội 11 - D3', rank: 'Thượng úy', phone: '' },
+      { username: 'c12d3', passwordHash: DEMO_HASH, role: 'COMPANY', unitCode: 'C12-D3', fullName: 'Cán bộ Đại đội 12 - D3', rank: 'Thượng úy', phone: '' },
+      { username: 'bttd3', passwordHash: DEMO_HASH, role: 'PLATOON', unitCode: 'BTT-D3', fullName: 'Cán bộ Trung đội Thông tin - D3', rank: 'Trung úy', phone: '' },
+      { username: 'bsctd3', passwordHash: DEMO_HASH, role: 'PLATOON', unitCode: 'BSCT-D3', fullName: 'Cán bộ Trung đội SCT - D3', rank: 'Trung úy', phone: '' },
+      { username: 'b127d3', passwordHash: DEMO_HASH, role: 'PLATOON', unitCode: 'B127-D3', fullName: 'Cán bộ Trung đội 12.7mm - D3', rank: 'Trung úy', phone: '' }
     ];
 
     let state = {
@@ -830,24 +856,50 @@
       });
     }
 
+    function getCleanActiveUnits() {
+      return (state.units || []).filter(u => (u.TrangThai || 'ACTIVE') === 'ACTIVE');
+    }
     function populateBattalionSelects() {
-      const bats = state.units.filter(u => u.CapDonVi === 'BATTALION' && (u.TrangThai || 'ACTIVE') === 'ACTIVE');
-      const hasDirectE28 = state.units.some(u => (u.CapDonVi === 'COMPANY' || u.CapDonVi === 'PLATOON') && u.DonViCapTren === 'E28' && (u.TrangThai || 'ACTIVE') === 'ACTIVE');
-      const opts = bats.map(b => `<option value="${escHtml(b.MaDonVi)}">${escHtml(b.TenDonVi)}</option>`).join('') +
+      const units = getCleanActiveUnits();
+      const bats = units.filter(u => String(u.CapDonVi).toUpperCase() === 'BATTALION');
+      const hasDirectE28 = units.some(u => (u.CapDonVi === 'COMPANY' || u.CapDonVi === 'PLATOON') && String(u.DonViCapTren).toUpperCase() === 'E28');
+      const publicOpts = bats.map(b => `<option value="${escHtml(b.MaDonVi)}">${escHtml(b.TenDonVi)}</option>`).join('') +
         (hasDirectE28 ? `<option value="E28">Các Đại đội trực thuộc Trung đoàn 28</option>` : '');
-      document.getElementById('fBattalion').innerHTML = '<option value="">-- Chọn Tiểu đoàn / Khối --</option>' + opts;
-      document.getElementById('sBat').innerHTML = opts;
+      document.getElementById('fBattalion').innerHTML = '<option value="">-- Chọn Tiểu đoàn / Khối --</option>' + publicOpts;
+
+      const sBat = document.getElementById('sBat');
+      if (state.user && state.user.role === 'BATTALION') {
+        const myBat = bats.find(b => String(b.MaDonVi).toUpperCase() === String(state.user.unitCode).toUpperCase());
+        sBat.innerHTML = myBat
+          ? `<option value="${escHtml(myBat.MaDonVi)}">${escHtml(myBat.TenDonVi)}</option>`
+          : `<option value="${escHtml(state.user.unitCode)}">${escHtml(formatUnitLabel(state.user.unitCode))}</option>`;
+        sBat.value = state.user.unitCode;
+      } else if (state.user && (state.user.role === 'COMPANY' || state.user.role === 'PLATOON')) {
+        const myUnit = units.find(u => String(u.MaDonVi).toUpperCase() === String(state.user.unitCode).toUpperCase());
+        const parentCode = (myUnit && myUnit.DonViCapTren) ? myUnit.DonViCapTren : 'E28';
+        const parentLabel = parentCode === 'E28' ? 'Các Đại đội trực thuộc Trung đoàn 28' : formatUnitLabel(parentCode);
+        sBat.innerHTML = `<option value="${escHtml(parentCode)}">${escHtml(parentLabel)}</option>`;
+        sBat.value = parentCode;
+      } else {
+        sBat.innerHTML = publicOpts;
+      }
       onSoldierBatChange();
     }
     function onBattalionChange() {
       const bat = document.getElementById('fBattalion').value;
-      const coms = state.units.filter(u => (u.CapDonVi === 'COMPANY' || u.CapDonVi === 'PLATOON') && u.DonViCapTren === bat && (u.TrangThai || 'ACTIVE') === 'ACTIVE');
+      const coms = getCleanActiveUnits().filter(u => (u.CapDonVi === 'COMPANY' || u.CapDonVi === 'PLATOON') && String(u.DonViCapTren).toUpperCase() === String(bat).toUpperCase());
       document.getElementById('fCompany').innerHTML = '<option value="">-- Chọn Đại đội / Trung đội --</option>' + coms.map(c => `<option value="${escHtml(c.MaDonVi)}">${escHtml(formatUnitLabel(c.MaDonVi))}</option>`).join('');
     }
     function onSoldierBatChange() {
+      const sCom = document.getElementById('sCom');
+      if (state.user && (state.user.role === 'COMPANY' || state.user.role === 'PLATOON')) {
+        sCom.innerHTML = `<option value="${escHtml(state.user.unitCode)}">${escHtml(formatUnitLabel(state.user.unitCode))}</option>`;
+        sCom.value = state.user.unitCode;
+        return;
+      }
       const bat = document.getElementById('sBat').value;
-      const coms = state.units.filter(u => (u.CapDonVi === 'COMPANY' || u.CapDonVi === 'PLATOON') && u.DonViCapTren === bat && (u.TrangThai || 'ACTIVE') === 'ACTIVE');
-      document.getElementById('sCom').innerHTML = coms.map(c => `<option value="${escHtml(c.MaDonVi)}">${escHtml(formatUnitLabel(c.MaDonVi))}</option>`).join('');
+      const coms = getCleanActiveUnits().filter(u => (u.CapDonVi === 'COMPANY' || u.CapDonVi === 'PLATOON') && String(u.DonViCapTren).toUpperCase() === String(bat).toUpperCase());
+      sCom.innerHTML = coms.map(c => `<option value="${escHtml(c.MaDonVi)}">${escHtml(formatUnitLabel(c.MaDonVi))}</option>`).join('');
     }
 
     async function submitVisit(e) {
@@ -1590,12 +1642,15 @@
     function onUnitLevelChange() {
       const level = document.getElementById('uLevel').value;
       const sel = document.getElementById('uParent');
+      const sourceUnits = (state.units && state.units.length > 1) ? state.units : getMergedUnits();
       if (level === 'BATTALION') {
         sel.innerHTML = '<option value="E28">Trung đoàn 28</option>';
-      } else {
-        const sourceUnits = (state.units && state.units.length > 1) ? state.units : getMergedUnits();
-        const bats = sourceUnits.filter(u => (u.CapDonVi === 'BATTALION' || u.CapDonVi === 'REGIMENT') && (u.TrangThai || 'ACTIVE') === 'ACTIVE');
+      } else if (level === 'PLATOON') {
+        const bats = sourceUnits.filter(u => u.CapDonVi === 'BATTALION' && (u.TrangThai || 'ACTIVE') === 'ACTIVE');
         sel.innerHTML = bats.map(b => `<option value="${escHtml(b.MaDonVi)}">${escHtml(b.TenDonVi)}</option>`).join('');
+      } else {
+        const parents = sourceUnits.filter(u => (u.CapDonVi === 'BATTALION' || u.CapDonVi === 'REGIMENT') && (u.TrangThai || 'ACTIVE') === 'ACTIVE');
+        sel.innerHTML = parents.map(b => `<option value="${escHtml(b.MaDonVi)}">${escHtml(b.TenDonVi)}</option>`).join('');
       }
     }
     function resetUnitForm() {
