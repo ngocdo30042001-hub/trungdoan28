@@ -98,30 +98,13 @@
             <p class="text-xs text-emerald-700 font-semibold">Vai trò: <span id="user-role"></span> | Đơn vị: <span id="user-unit"></span></p>
           </div>
           <div class="flex gap-2">
-            <button onclick="loadAdminData()" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 rounded-lg text-sm font-medium">Làm mới</button>
             <button onclick="logout()" class="px-3 py-1.5 bg-red-50 text-red-700 hover:bg-red-100 rounded-lg text-sm font-medium">Đăng xuất</button>
           </div>
         </div>
 
-        <div class="bg-white rounded-xl shadow-sm p-4 border border-slate-200 overflow-x-auto">
-          <h3 class="font-bold text-slate-800 mb-3">Danh sách phiếu đăng ký thăm</h3>
-          <table class="w-full text-sm text-left border-collapse">
-            <thead>
-              <tr class="bg-slate-100 border-b text-slate-700">
-                <th class="p-2.5">Mã phiếu</th>
-                <th class="p-2.5">Mã QN</th>
-                <th class="p-2.5">Thân nhân</th>
-                <th class="p-2.5">SĐT</th>
-                <th class="p-2.5">Ngày thăm</th>
-                <th class="p-2.5">Đơn vị</th>
-                <th class="p-2.5">Trạng thái</th>
-                <th class="p-2.5">Thao tác</th>
-              </tr>
-            </thead>
-            <tbody id="table-body" class="divide-y">
-              <tr><td colspan="8" class="p-4 text-center text-slate-500">Chưa có dữ liệu.</td></tr>
-            </tbody>
-          </table>
+        <div class="bg-white rounded-xl shadow-sm p-6 border border-slate-200">
+          <h3 class="font-bold text-slate-800 mb-2">Đăng nhập quản trị thành công</h3>
+          <p class="text-sm text-slate-600">Bạn đã truy cập vào phân hệ quản trị theo quyền <strong><span id="user-role-info"></span></strong> (phạm vi đơn vị: <strong><span id="user-unit-info"></span></strong>).</p>
         </div>
       </div>
 
@@ -173,12 +156,12 @@
           body: JSON.stringify(payload)
         });
         const data = await res.json();
-        if (data.success) {
+        if (data.ok || data.success) {
           statusEl.textContent = "Gửi phiếu đăng ký thành công!";
           statusEl.className = "text-sm font-medium text-emerald-700";
           e.target.reset();
         } else {
-          statusEl.textContent = data.message || "Có lỗi xảy ra.";
+          statusEl.textContent = data.error || data.message || "Có lỗi xảy ra.";
           statusEl.className = "text-sm font-medium text-red-600";
         }
       } catch (err) {
@@ -187,7 +170,7 @@
       }
     });
 
-    // Xử lý đăng nhập cán bộ
+    // Xử lý đăng nhập cán bộ (khớp 100% với Mã.gs)
     document.getElementById('form-login').addEventListener('submit', async (e) => {
       e.preventDefault();
       const statusEl = document.getElementById('login-status');
@@ -205,17 +188,18 @@
           body: JSON.stringify(payload)
         });
         const data = await res.json();
-        if (data.success) {
-          currentSession = data.user;
-          document.getElementById('user-name').textContent = currentSession.hoTen;
-          document.getElementById('user-role').textContent = currentSession.vaiTro;
-          document.getElementById('user-unit').textContent = currentSession.maDonVi;
+        if (data.ok) {
+          currentSession = data.admin;
+          document.getElementById('user-name').textContent = currentSession.full_name;
+          document.getElementById('user-role').textContent = currentSession.role;
+          document.getElementById('user-unit').textContent = currentSession.scope_unit_id;
+          document.getElementById('user-role-info').textContent = currentSession.role;
+          document.getElementById('user-unit-info').textContent = currentSession.scope_unit_id;
           document.getElementById('admin-login-box').classList.add('hidden');
           document.getElementById('admin-dashboard').classList.remove('hidden');
           statusEl.textContent = "";
-          loadAdminData();
         } else {
-          statusEl.textContent = data.message || "Sai tài khoản hoặc mật khẩu.";
+          statusEl.textContent = data.error || "Sai tài khoản hoặc mật khẩu.";
         }
       } catch (err) {
         statusEl.textContent = "Lỗi kết nối máy chủ. Kiểm tra lại API_URL.";
@@ -227,65 +211,6 @@
       document.getElementById('admin-login-box').classList.remove('hidden');
       document.getElementById('admin-dashboard').classList.add('hidden');
       document.getElementById('form-login').reset();
-    }
-
-    async function loadAdminData() {
-      if (!currentSession) return;
-      const tbody = document.getElementById('table-body');
-      tbody.innerHTML = '<tr><td colspan="8" class="p-4 text-center text-slate-500">Đang tải dữ liệu...</td></tr>';
-
-      try {
-        const res = await fetch(API_URL, {
-          method: "POST",
-          body: JSON.stringify({
-            action: "listRegistrations",
-            vaiTro: currentSession.vaiTro,
-            maDonVi: currentSession.maDonVi
-          })
-        });
-        const data = await res.json();
-        if (!data.success || !data.items || data.items.length === 0) {
-          tbody.innerHTML = '<tr><td colspan="8" class="p-4 text-center text-slate-500">Không có phiếu nào.</td></tr>';
-          return;
-        }
-        tbody.innerHTML = data.items.map(item => `
-          <tr class="hover:bg-slate-50">
-            <td class="p-2.5 font-medium">${item.maPhieu}</td>
-            <td class="p-2.5">${item.maQN}</td>
-            <td class="p-2.5">${item.hoTenThanNhan}</td>
-            <td class="p-2.5">${item.sdt}</td>
-            <td class="p-2.5">${item.ngayTham}</td>
-            <td class="p-2.5">${item.maDonVi}</td>
-            <td class="p-2.5"><span class="px-2 py-0.5 rounded text-xs font-medium bg-amber-100 text-amber-800">${item.trangThai}</span></td>
-            <td class="p-2.5 space-x-1">
-              <button onclick="updateStatus('${item.maPhieu}', 'Đã duyệt')" class="px-2 py-1 bg-emerald-600 text-white rounded text-xs hover:bg-emerald-700">Duyệt</button>
-              <button onclick="updateStatus('${item.maPhieu}', 'Từ chối')" class="px-2 py-1 bg-red-600 text-white rounded text-xs hover:bg-red-700">Từ chối</button>
-            </td>
-          </tr>
-        `).join('');
-      } catch (err) {
-        tbody.innerHTML = '<tr><td colspan="8" class="p-4 text-center text-red-600">Lỗi tải dữ liệu.</td></tr>';
-      }
-    }
-
-    async function updateStatus(maPhieu, trangThai) {
-      if (!currentSession) return;
-      try {
-        await fetch(API_URL, {
-          method: "POST",
-          body: JSON.stringify({
-            action: "updateStatus",
-            maPhieu,
-            trangThai,
-            nguoiDuyet: currentSession.hoTen,
-            vaiTro: currentSession.vaiTro,
-            maDonVi: currentSession.maDonVi
-          })
-        });
-        loadAdminData();
-      } catch (err) {
-        alert("Không thể cập nhật trạng thái.");
-      }
     }
   </script>
 </body>
