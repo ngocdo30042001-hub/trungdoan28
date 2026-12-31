@@ -20,7 +20,7 @@
       overflow-x: hidden;
     }
 
-    /* === NỀN 100% CODE (TRỐNG ĐỒNG ĐÔNG SƠN & VIỀN ĐỎ SON – VÀNG ĐỒNG) === */
+    /* === NỀN ẢNH THẬT pexels-tu-n-anh-nguy-n-2158566085-35463122.jpg === */
     .e28-animated-bg {
       position: fixed;
       inset: 0;
@@ -28,61 +28,27 @@
       overflow: hidden;
       pointer-events: none;
       background:
-        radial-gradient(circle at 50% 42%, #fff8e7 0%, #f8ebd0 45%, #e8d2a2 82%, #d5b473 100%);
+        url("pexels-tu-n-anh-nguy-n-2158566085-35463122.jpg") center center / cover no-repeat,
+        linear-gradient(135deg, #7f1d1d 0%, #f8ebd0 50%, #7f1d1d 100%);
+      animation: bgBreath 16s ease-in-out infinite;
     }
 
-    /* Dải viền đỏ son – vàng đồng hai bên mép tạo chiều sâu trang trọng */
-    .e28-animated-bg::before {
-      content: "";
-      position: absolute;
-      inset: 0;
-      background:
-        linear-gradient(90deg, rgba(127, 29, 29, 0.22) 0%, rgba(127, 29, 29, 0.06) 8%, transparent 18%, transparent 82%, rgba(127, 29, 29, 0.06) 92%, rgba(127, 29, 29, 0.22) 100%),
-        repeating-linear-gradient(45deg, rgba(212, 175, 55, 0.045) 0 12px, transparent 12px 24px);
-    }
-
-    /* Quầng sáng vàng đồng quét nhẹ theo chu kỳ */
+    /* Lớp phủ dịu nhẹ giúp thẻ nội dung và chữ luôn rõ nét trên nền ảnh */
     .e28-animated-bg::after {
       content: "";
       position: absolute;
       inset: 0;
-      background:
-        radial-gradient(circle at 50% 44%, rgba(255, 224, 130, 0.24) 0%, transparent 58%),
-        radial-gradient(circle at 8% 50%, rgba(184, 134, 11, 0.12) 0%, transparent 32%),
-        radial-gradient(circle at 92% 50%, rgba(184, 134, 11, 0.12) 0%, transparent 32%);
-      animation: glowCycle 9s ease-in-out infinite;
+      background: linear-gradient(
+        180deg,
+        rgba(255, 248, 231, 0.22) 0%,
+        rgba(255, 248, 231, 0.14) 50%,
+        rgba(127, 29, 29, 0.26) 100%
+      );
     }
 
-    .e28-drum-svg {
-      position: absolute;
-      top: 52%;
-      left: 50%;
-      width: min(88vw, 760px);
-      height: min(88vw, 760px);
-      transform: translate(-50%, -50%);
-      opacity: 0.22;
-      animation: drumSpin 90s linear infinite;
-    }
-
-    .e28-corner-ornament {
-      position: absolute;
-      width: 140px;
-      height: 140px;
-      border: 2px solid rgba(153, 27, 27, 0.28);
-      pointer-events: none;
-    }
-    .e28-corner-tl { top: 14px; left: 14px; border-right: none; border-bottom: none; border-top-left-radius: 14px; }
-    .e28-corner-tr { top: 14px; right: 14px; border-left: none; border-bottom: none; border-top-right-radius: 14px; }
-    .e28-corner-bl { bottom: 14px; left: 14px; border-right: none; border-top: none; border-bottom-left-radius: 14px; }
-    .e28-corner-br { bottom: 14px; right: 14px; border-left: none; border-top: none; border-bottom-right-radius: 14px; }
-
-    @keyframes drumSpin {
-      from { transform: translate(-50%, -50%) rotate(0deg); }
-      to   { transform: translate(-50%, -50%) rotate(360deg); }
-    }
-    @keyframes glowCycle {
-      0%, 100% { opacity: 0.45; }
-      50%      { opacity: 0.95; }
+    @keyframes bgBreath {
+      0%, 100% { transform: scale(1); }
+      50%      { transform: scale(1.025); }
     }
 
     /* === HEADER & THANH TAB THEO MẪU ĐỎ SON – VÀNG ĐỒNG === */
@@ -148,74 +114,8 @@
   </style>
 </head>
 <body class="min-h-screen flex flex-col text-slate-800">
-  <!-- NỀN 100% CODE (TRỐNG ĐỒNG ĐÔNG SƠN & HỌA TIẾT ĐỎ SON – VÀNG ĐỒNG) -->
-  <div class="e28-animated-bg" aria-hidden="true">
-    <div class="e28-corner-ornament e28-corner-tl"></div>
-    <div class="e28-corner-ornament e28-corner-tr"></div>
-    <div class="e28-corner-ornament e28-corner-bl"></div>
-    <div class="e28-corner-ornament e28-corner-br"></div>
-    <svg class="e28-drum-svg" viewBox="0 0 600 600" xmlns="http://www.w3.org/2000/svg">
-      <defs>
-        <radialGradient id="drumGold" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stop-color="#b45309" />
-          <stop offset="55%" stop-color="#92400e" />
-          <stop offset="100%" stop-color="#7f1d1d" />
-        </radialGradient>
-      </defs>
-      <!-- Các vòng đồng tâm trống đồng -->
-      <circle cx="300" cy="300" r="290" fill="none" stroke="url(#drumGold)" stroke-width="6"/>
-      <circle cx="300" cy="300" r="272" fill="none" stroke="url(#drumGold)" stroke-width="2" stroke-dasharray="10 6"/>
-      <circle cx="300" cy="300" r="245" fill="none" stroke="url(#drumGold)" stroke-width="4"/>
-      <circle cx="300" cy="300" r="205" fill="none" stroke="url(#drumGold)" stroke-width="3" stroke-dasharray="18 8"/>
-      <circle cx="300" cy="300" r="165" fill="none" stroke="url(#drumGold)" stroke-width="5"/>
-      <circle cx="300" cy="300" r="120" fill="none" stroke="url(#drumGold)" stroke-width="2.5" stroke-dasharray="6 6"/>
-      <circle cx="300" cy="300" r="82" fill="none" stroke="url(#drumGold)" stroke-width="4"/>
-      <!-- Mặt trời 12 cánh ở tâm trống đồng -->
-      <g fill="#7f1d1d" opacity="0.9">
-        <polygon points="300,224 310,276 300,268 290,276" transform="rotate(0 300 300)"/>
-        <polygon points="300,224 310,276 300,268 290,276" transform="rotate(30 300 300)"/>
-        <polygon points="300,224 310,276 300,268 290,276" transform="rotate(60 300 300)"/>
-        <polygon points="300,224 310,276 300,268 290,276" transform="rotate(90 300 300)"/>
-        <polygon points="300,224 310,276 300,268 290,276" transform="rotate(120 300 300)"/>
-        <polygon points="300,224 310,276 300,268 290,276" transform="rotate(150 300 300)"/>
-        <polygon points="300,224 310,276 300,268 290,276" transform="rotate(180 300 300)"/>
-        <polygon points="300,224 310,276 300,268 290,276" transform="rotate(210 300 300)"/>
-        <polygon points="300,224 310,276 300,268 290,276" transform="rotate(240 300 300)"/>
-        <polygon points="300,224 310,276 300,268 290,276" transform="rotate(270 300 300)"/>
-        <polygon points="300,224 310,276 300,268 290,276" transform="rotate(300 300 300)"/>
-        <polygon points="300,224 310,276 300,268 290,276" transform="rotate(330 300 300)"/>
-        <circle cx="300" cy="300" r="24"/>
-      </g>
-      <!-- Họa tiết chấm bi và tam giác răng cưa vòng ngoài -->
-      <g stroke="#92400e" stroke-width="2" fill="none">
-        <line x1="300" y1="12" x2="300" y2="55" transform="rotate(0 300 300)"/>
-        <line x1="300" y1="12" x2="300" y2="55" transform="rotate(15 300 300)"/>
-        <line x1="300" y1="12" x2="300" y2="55" transform="rotate(30 300 300)"/>
-        <line x1="300" y1="12" x2="300" y2="55" transform="rotate(45 300 300)"/>
-        <line x1="300" y1="12" x2="300" y2="55" transform="rotate(60 300 300)"/>
-        <line x1="300" y1="12" x2="300" y2="55" transform="rotate(75 300 300)"/>
-        <line x1="300" y1="12" x2="300" y2="55" transform="rotate(90 300 300)"/>
-        <line x1="300" y1="12" x2="300" y2="55" transform="rotate(105 300 300)"/>
-        <line x1="300" y1="12" x2="300" y2="55" transform="rotate(120 300 300)"/>
-        <line x1="300" y1="12" x2="300" y2="55" transform="rotate(135 300 300)"/>
-        <line x1="300" y1="12" x2="300" y2="55" transform="rotate(150 300 300)"/>
-        <line x1="300" y1="12" x2="300" y2="55" transform="rotate(165 300 300)"/>
-        <line x1="300" y1="12" x2="300" y2="55" transform="rotate(180 300 300)"/>
-        <line x1="300" y1="12" x2="300" y2="55" transform="rotate(195 300 300)"/>
-        <line x1="300" y1="12" x2="300" y2="55" transform="rotate(210 300 300)"/>
-        <line x1="300" y1="12" x2="300" y2="55" transform="rotate(225 300 300)"/>
-        <line x1="300" y1="12" x2="300" y2="55" transform="rotate(240 300 300)"/>
-        <line x1="300" y1="12" x2="300" y2="55" transform="rotate(255 300 300)"/>
-        <line x1="300" y1="12" x2="300" y2="55" transform="rotate(270 300 300)"/>
-        <line x1="300" y1="12" x2="300" y2="55" transform="rotate(285 300 300)"/>
-        <line x1="300" y1="12" x2="300" y2="55" transform="rotate(300 300 300)"/>
-        <line x1="300" y1="12" x2="300" y2="55" transform="rotate(315 300 300)"/>
-        <line x1="300" y1="12" x2="300" y2="55" transform="rotate(330 300 300)"/>
-        <line x1="300" y1="12" x2="300" y2="55" transform="rotate(345 300 300)"/>
-      </g>
-    </svg>
-  </div>
-  
+  <!-- NỀN ẢNH THẬT pexels-tu-n-anh-nguy-n-2158566085-35463122.jpg -->
+  <div class="e28-animated-bg" aria-hidden="true"></div>
 
   <!-- HEADER -->
   <header class="army-camo-bar text-white shadow-lg sticky top-0 z-40">
