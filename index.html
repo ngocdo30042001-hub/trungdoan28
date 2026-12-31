@@ -12,27 +12,144 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
-    body { font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif; background-color: #f1f5f0; }
-    .army-camo-bg {
-      background-color: #2f4029;
-      background-image:
-        radial-gradient(ellipse at 20% 30%, #435937 0%, transparent 50%),
-        radial-gradient(ellipse at 80% 20%, #23301e 0%, transparent 45%),
-        radial-gradient(ellipse at 50% 80%, #556b3e 0%, transparent 55%),
-        radial-gradient(ellipse at 10% 85%, #1e2919 0%, transparent 40%);
+    body {
+      font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
+      background-color: #162216;
+      color: #1f2937;
+      position: relative;
+      overflow-x: hidden;
     }
-    .army-camo-bar { background: linear-gradient(135deg, #273822 0%, #3d5232 50%, #24331f 100%); border-bottom: 3px solid #eab308; }
-    .army-camo-btn { background: linear-gradient(135deg, #2e4a26 0%, #3e6132 100%); color: #fff; transition: all 0.2s ease; }
-    .army-camo-btn:hover { background: linear-gradient(135deg, #233b1d 0%, #325027 100%); transform: translateY(-1px); }
+
+    /* === NỀN CHUYỂN ĐỘNG THEO CHU KỲ (MẪU SỐ 5) === */
+    .e28-animated-bg {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      overflow: hidden;
+      pointer-events: none;
+      background: linear-gradient(135deg, #142014 0%, #20331e 40%, #1a291a 70%, #101910 100%);
+      background-size: 240% 240%;
+      animation: bgGradientCycle 20s ease-in-out infinite;
+    }
+
+    /* Mặt trống đồng Đông Sơn xoay tròn vô tận (dùng SVG tích hợp sẵn, không cần file ảnh ngoài) */
+    .e28-animated-bg::before {
+      content: "";
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 115vmax;
+      height: 115vmax;
+      background-position: center;
+      background-size: contain;
+      background-repeat: no-repeat;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 600'%3E%3Cg fill='none' stroke='%23d4af37' stroke-linecap='round'%3E%3Ccircle cx='300' cy='300' r='286' stroke-width='4' stroke-opacity='0.9'/%3E%3Ccircle cx='300' cy='300' r='272' stroke-width='1.5' stroke-dasharray='6 6'/%3E%3Ccircle cx='300' cy='300' r='256' stroke-width='3'/%3E%3Ccircle cx='300' cy='300' r='218' stroke-width='2' stroke-dasharray='14 8'/%3E%3Ccircle cx='300' cy='300' r='205' stroke-width='2'/%3E%3Ccircle cx='300' cy='300' r='168' stroke-width='3'/%3E%3Ccircle cx='300' cy='300' r='154' stroke-width='1.5' stroke-dasharray='4 6'/%3E%3Ccircle cx='300' cy='300' r='118' stroke-width='2.5'/%3E%3Ccircle cx='300' cy='300' r='96' stroke-width='1.5' stroke-dasharray='10 5'/%3E%3Ccircle cx='300' cy='300' r='72' stroke-width='2'/%3E%3Ccircle cx='300' cy='300' r='24' fill='%23d4af37' fill-opacity='0.25' stroke-width='2'/%3E%3Cpath d='M300 228 L312 272 L300 264 L288 272 Z' fill='%23d4af37' fill-opacity='0.45'/%3E%3Cg id='rays'%3E%3Cpath d='M300 228 L308 274 L292 274 Z' fill='%23d4af37' fill-opacity='0.35' transform='rotate(0 300 300)'/%3E%3Cpath d='M300 228 L308 274 L292 274 Z' fill='%23d4af37' fill-opacity='0.35' transform='rotate(30 300 300)'/%3E%3Cpath d='M300 228 L308 274 L292 274 Z' fill='%23d4af37' fill-opacity='0.35' transform='rotate(60 300 300)'/%3E%3Cpath d='M300 228 L308 274 L292 274 Z' fill='%23d4af37' fill-opacity='0.35' transform='rotate(90 300 300)'/%3E%3Cpath d='M300 228 L308 274 L292 274 Z' fill='%23d4af37' fill-opacity='0.35' transform='rotate(120 300 300)'/%3E%3Cpath d='M300 228 L308 274 L292 274 Z' fill='%23d4af37' fill-opacity='0.35' transform='rotate(150 300 300)'/%3E%3Cpath d='M300 228 L308 274 L292 274 Z' fill='%23d4af37' fill-opacity='0.35' transform='rotate(180 300 300)'/%3E%3Cpath d='M300 228 L308 274 L292 274 Z' fill='%23d4af37' fill-opacity='0.35' transform='rotate(210 300 300)'/%3E%3Cpath d='M300 228 L308 274 L292 274 Z' fill='%23d4af37' fill-opacity='0.35' transform='rotate(240 300 300)'/%3E%3Cpath d='M300 228 L308 274 L292 274 Z' fill='%23d4af37' fill-opacity='0.35' transform='rotate(270 300 300)'/%3E%3Cpath d='M300 228 L308 274 L292 274 Z' fill='%23d4af37' fill-opacity='0.35' transform='rotate(300 300 300)'/%3E%3Cpath d='M300 228 L308 274 L292 274 Z' fill='%23d4af37' fill-opacity='0.35' transform='rotate(330 300 300)'/%3E%3C/g%3E%3Ccircle cx='300' cy='300' r='236' stroke-width='12' stroke-dasharray='3 18' stroke-opacity='0.65'/%3E%3Ccircle cx='300' cy='300' r='186' stroke-width='10' stroke-dasharray='2 12' stroke-opacity='0.6'/%3E%3Ccircle cx='300' cy='300' r='136' stroke-width='8' stroke-dasharray='18 14' stroke-opacity='0.5'/%3E%3C/g%3E%3C/svg%3E");
+      opacity: 0.16;
+      transform: translate(-50%, -50%) rotate(0deg);
+      animation: drumRotate 95s linear infinite;
+    }
+
+    /* Lớp ánh sáng vàng đồng thở nhẹ theo chu kỳ */
+    .e28-animated-bg::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(circle at 50% 42%, rgba(212, 175, 55, 0.16) 0%, transparent 58%),
+        radial-gradient(circle at 12% 85%, rgba(139, 30, 30, 0.14) 0%, transparent 45%),
+        radial-gradient(circle at 88% 18%, rgba(139, 30, 30, 0.12) 0%, transparent 45%);
+      animation: pulseGlow 9s ease-in-out infinite;
+    }
+
+    @keyframes drumRotate {
+      from { transform: translate(-50%, -50%) rotate(0deg); }
+      to   { transform: translate(-50%, -50%) rotate(360deg); }
+    }
+    @keyframes bgGradientCycle {
+      0%   { background-position: 0% 50%; }
+      50%  { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+    @keyframes pulseGlow {
+      0%, 100% { opacity: 0.55; transform: scale(1); }
+      50%      { opacity: 1;    transform: scale(1.06); }
+    }
+
+    /* === THANH TIÊU ĐỀ & NÚT BẤM PHONG CÁCH MẪU 5 === */
+    .army-camo-bg {
+      background: linear-gradient(135deg, #1a2919 0%, #2a3f25 55%, #162216 100%);
+      border-bottom: 2px solid #c8a23a;
+    }
+    .army-camo-bar {
+      background: linear-gradient(135deg, #172416 0%, #243720 50%, #142014 100%);
+      border-bottom: 3px solid #c8a23a;
+      box-shadow: 0 2px 0 0 #8b1e1e, 0 8px 24px rgba(0, 0, 0, 0.45);
+    }
+    .army-camo-btn {
+      background: linear-gradient(135deg, #24401e 0%, #34592a 100%);
+      color: #fef3c7;
+      border: 1px solid #c8a23a;
+      transition: all 0.2s ease;
+    }
+    .army-camo-btn:hover {
+      background: linear-gradient(135deg, #1c3317 0%, #2a4822 100%);
+      box-shadow: 0 0 12px rgba(212, 175, 55, 0.35);
+      transform: translateY(-1px);
+    }
+
     @keyframes wave { 0%, 100% { transform: rotate(-2deg) skewX(0deg); } 50% { transform: rotate(2deg) skewX(-3deg); } }
     .flag-wave { display: inline-block; transform-origin: left center; animation: wave 2.8s ease-in-out infinite; }
-    .tab-active { background-color: #2e4a26; color: #fef08a; border-color: #eab308; }
-    .card { background: #ffffff; border: 1px solid #d5e0d1; box-shadow: 0 4px 16px rgba(34, 51, 31, 0.06); }
+    .tab-active {
+      background: linear-gradient(180deg, #8b1e1e 0%, #681515 100%);
+      color: #fde68a;
+      border-color: #d4af37 !important;
+      box-shadow: 0 -2px 0 0 #d4af37 inset;
+    }
+
+    /* === KHUNG NỘI DUNG (SHAPE) VIỀN QUÂN ĐỘI + GÓC ĐỎ VÀNG (KHÔNG PHÙ HIỆU BỘ BINH) === */
+    .card {
+      position: relative;
+      background: rgba(252, 250, 242, 0.96);
+      border: 2px solid #c8a23a;
+      box-shadow:
+        0 0 0 2px rgba(139, 30, 30, 0.85),
+        0 10px 28px rgba(0, 0, 0, 0.38);
+      background-image:
+        linear-gradient(to right, #8b1e1e, #8b1e1e),
+        linear-gradient(to bottom, #8b1e1e, #8b1e1e),
+        linear-gradient(to left, #8b1e1e, #8b1e1e),
+        linear-gradient(to bottom, #8b1e1e, #8b1e1e),
+        linear-gradient(to right, #8b1e1e, #8b1e1e),
+        linear-gradient(to top, #8b1e1e, #8b1e1e),
+        linear-gradient(to left, #8b1e1e, #8b1e1e),
+        linear-gradient(to top, #8b1e1e, #8b1e1e);
+      background-repeat: no-repeat;
+      background-size:
+        18px 3px, 3px 18px,
+        18px 3px, 3px 18px,
+        18px 3px, 3px 18px,
+        18px 3px, 3px 18px;
+      background-position:
+        4px 4px, 4px 4px,
+        calc(100% - 4px) 4px, calc(100% - 4px) 4px,
+        4px calc(100% - 4px), 4px calc(100% - 4px),
+        calc(100% - 4px) calc(100% - 4px), calc(100% - 4px) calc(100% - 4px);
+    }
+
+    footer.e28-footer {
+      background: rgba(18, 29, 18, 0.92);
+      color: #fde68a;
+      border-top: 2px solid #c8a23a;
+      box-shadow: 0 -2px 0 0 #8b1e1e;
+    }
+
     .loader-spinner { width: 44px; height: 44px; border: 4px solid #e2e8f0; border-top-color: #2e4a26; border-right-color: #eab308; border-radius: 50%; animation: spin 0.8s linear infinite; }
     @keyframes spin { to { transform: rotate(360deg); } }
   </style>
 </head>
 <body class="min-h-screen flex flex-col text-slate-800">
+  <!-- NỀN TRỐNG ĐỒNG CHUYỂN ĐỘNG THEO CHU KỲ (MẪU SỐ 5) -->
+  <div class="e28-animated-bg" aria-hidden="true"></div>
 
   <!-- HEADER -->
   <header class="army-camo-bar text-white shadow-lg sticky top-0 z-40">
@@ -565,7 +682,7 @@
   <!-- TOAST -->
   <div id="toastBox" class="hidden fixed bottom-5 right-5 z-[70] bg-green-900 text-yellow-200 px-4 py-2.5 rounded-xl shadow-xl border border-yellow-400/60 text-xs font-bold"></div>
 
-  <footer class="text-center text-[11px] text-slate-500 py-4 border-t border-slate-200 bg-white">
+  <footer class="e28-footer text-center text-[11px] py-4">
     <strong>Trung đoàn 28, Sư đoàn 10, Quân đoàn 34</strong>
   </footer>
 
