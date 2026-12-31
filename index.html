@@ -2144,3 +2144,26 @@
                 <a href="sms:${escHtml(zPhone)}?body=${msgEncoded}" class="text-center bg-emerald-600 hover:bg-emerald-700 text-white py-2 px-2 rounded-lg font-bold text-[11px] transition">✉️ Gửi SMS</a>
                 <a href="tel:${escHtml(zPhone)}" class="text-center bg-amber-600 hover:bg-amber-700 text-white py-2 px-2 rounded-lg font-bold text-[11px] transition">📞 Gọi điện</a>
               </div>
+            </div>`;
+          }).join('')
+        : `<div class="text-[11px] text-red-600">Chưa có tài khoản cán bộ nào cho đơn vị ${escHtml(unitLabel)}.</div>`;
+
+      const firstAdminName = _guardAdminsCache.length ? _guardAdminsCache[0].fullName : 'trực ban';
+      const previewMsg = buildGateAlertMessage(v, firstAdminName);
+      copyTextSafe(previewMsg);
+      box.innerHTML = `
+        <div class="font-extrabold text-sm text-blue-800">✅ ĐÃ XÁC NHẬN VÀO CỔNG — ${escHtml(v.MaPhieu)}</div>
+        <div class="text-slate-600">Chạm vào cán bộ đang trực bên dưới để chuyển thẳng sang Zalo (nội dung đã tự copy sẵn, vào Zalo chỉ cần dán gửi):</div>
+        <div class="space-y-2 pt-1">${zaloButtons}</div>
+        <div class="mt-2 p-2.5 rounded-lg bg-white border border-slate-200 text-[11px] text-slate-700">
+          <div class="flex items-center justify-between mb-1">
+            <strong class="text-slate-800">Nội dung đã copy sẵn:</strong>
+            <button type="button" onclick="copyTextSafe(this.dataset.msg); showToast('Đã copy lại nội dung báo cổng!')" data-msg="${escHtml(previewMsg)}" class="text-blue-700 font-bold hover:underline">📋 Copy lại</button>
+          </div>
+          <div>${escHtml(previewMsg)}</div>
+        </div>
+      `;
+    }
+  </script>
+</body>
+</html>
