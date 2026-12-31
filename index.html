@@ -668,6 +668,30 @@
     </div>
   </div>
 
+  <!-- IMPORT EXCEL MODE MODAL -->
+  <div id="importExcelModal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b pb-2">
+        <h3 class="font-extrabold text-green-900 text-sm uppercase">📤 Chọn Chế Độ Import Excel</h3>
+        <button type="button" onclick="closeImportExcelModal()" class="text-slate-400 hover:text-slate-700 font-bold text-lg">✕</button>
+      </div>
+      <div id="importExcelSummary" class="text-xs text-slate-700 bg-green-50 border border-green-200 rounded-xl p-3 space-y-1"></div>
+      <div class="space-y-2">
+        <button type="button" onclick="confirmImportSoldiers(false)" class="w-full text-left p-3 rounded-xl border-2 border-blue-200 bg-blue-50 hover:bg-blue-100 hover:border-blue-500 transition">
+          <div class="text-xs font-extrabold text-blue-900">➕ Nối tiếp vào danh sách cũ</div>
+          <div class="text-[11px] text-slate-600 mt-0.5">Giữ nguyên quân nhân hiện có, chỉ thêm mới các dòng từ file Excel.</div>
+        </button>
+        <button type="button" onclick="confirmImportSoldiers(true)" class="w-full text-left p-3 rounded-xl border-2 border-red-200 bg-red-50 hover:bg-red-100 hover:border-red-500 transition">
+          <div class="text-xs font-extrabold text-red-900">🔄 Ghi đè lên danh sách cũ</div>
+          <div class="text-[11px] text-slate-600 mt-0.5">Thay thế toàn bộ danh sách hiện tại của đơn vị bằng dữ liệu từ file Excel.</div>
+        </button>
+      </div>
+      <div class="flex justify-end pt-1">
+        <button type="button" onclick="closeImportExcelModal()" class="px-4 py-1.5 rounded-xl text-xs font-bold bg-slate-200 hover:bg-slate-300">Hủy</button>
+      </div>
+    </div>
+  </div>
+
   <!-- CONFIG & SECURITY MODAL -->
   <div id="configModal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4">
@@ -1976,11 +2000,20 @@
       return { bat: bat || 'D1', com: com || (bat ? (state.units.find(u => u.CapDonVi === 'COMPANY' && u.DonViCapTren === bat)?.MaDonVi || 'C3-D1') : 'C3-D1') };
     }
 
+    let _pendingImport = null;
+
+    function closeImportExcelModal() {
+      _pendingImport = null;
+      const modal = document.getElementById('importExcelModal');
+      if (modal) modal.classList.add('hidden');
+    }
+
     function importSoldiersExcel(e) {
       const file = e.target.files[0];
       if (!file) return;
+      const inputEl = e.target;
       const reader = new FileReader();
-      reader.onload = async (ev) => {
+      reader.onload = (ev) => {
         const wb = XLSX.read(ev.target.result, { type: 'array' });
         const sheetName = wb.SheetNames.includes('DanhSachQuanNhan') ? 'DanhSachQuanNhan' : wb.SheetNames[0];
         const rawRows = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { raw: false, defval: '' });
@@ -2000,30 +2033,59 @@
           SDT_GiaDinh: String(r.SDT_GiaDinh || r['SĐT Gia đình'] || '').trim()
         }));
 
+        inputEl.value = '';
         if (rows.length === 0) return alert('Không tìm thấy dòng quân nhân hợp lệ (cần có cột "Họ và tên").');
 
-        if (state.gasUrl && state.auth) {
-          showLoading('Đang import Excel...', `Đang đồng bộ ${rows.length} quân nhân lên Google Sheets...`);
-          let res;
-          try {
-            res = await fetch(state.gasUrl, {
-              method: 'POST',
-              body: JSON.stringify({ action: 'importSoldiers', auth: state.auth, soldiers: rows, replaceUnit: false })
-            }).then(r => r.json());
-          } finally {
-            hideLoading();
-          }
-          if (!res.ok) return alert(res.error);
-          alert(`Đã đồng bộ ${res.count} quân nhân (${formatUnitLabel(detected.com)}) lên Google Sheets!`);
-        } else {
-          state.soldiers = rows.concat(state.soldiers);
-          saveLocal();
-          alert(`Đã import ${rows.length} quân nhân (${formatUnitLabel(detected.com)}) (chế độ Demo)!`);
-        }
-        e.target.value = '';
-        await refreshDashboard();
+        const existingCount = state.soldiers.filter(s => String(s.DaiDoi || '').toUpperCase() === String(detected.com).toUpperCase()).length;
+        _pendingImport = { rows, detected, fileName: file.name, existingCount };
+
+        document.getElementById('importExcelSummary').innerHTML = `
+          <div><strong>File:</strong> ${escHtml(file.name)}</div>
+          <div><strong>Đơn vị nhận diện:</strong> ${escHtml(formatUnitLabel(detected.com))}</div>
+          <div><strong>Số lượng trong file:</strong> <span class="text-green-900 font-bold">${rows.length} đ/c</span> (hiện có: <strong>${existingCount} đ/c</strong>)</div>
+        `;
+        document.getElementById('importExcelModal').classList.remove('hidden');
       };
       reader.readAsArrayBuffer(file);
+    }
+
+    async function confirmImportSoldiers(replaceUnit) {
+      if (!_pendingImport) return;
+      const { rows, detected, existingCount } = _pendingImport;
+      if (replaceUnit && existingCount > 0) {
+        if (!confirm(`Xác nhận GHI ĐÈ toàn bộ ${existingCount} quân nhân hiện tại của ${formatUnitLabel(detected.com)} bằng ${rows.length} quân nhân mới?`)) {
+          return;
+        }
+      }
+      closeImportExcelModal();
+
+      const modeText = replaceUnit ? 'ghi đè' : 'nối tiếp';
+      if (state.gasUrl && state.auth) {
+        showLoading('Đang import Excel...', `Đang ${modeText} ${rows.length} quân nhân lên Google Sheets...`);
+        let res;
+        try {
+          res = await fetch(state.gasUrl, {
+            method: 'POST',
+            body: JSON.stringify({ action: 'importSoldiers', auth: state.auth, soldiers: rows, replaceUnit: !!replaceUnit })
+          }).then(r => r.json());
+        } finally {
+          hideLoading();
+        }
+        if (!res.ok) { playSound('warning'); return alert(res.error); }
+        playSound('success');
+        alert(`Đã ${modeText} ${res.count} quân nhân (${formatUnitLabel(detected.com)}) lên Google Sheets!`);
+      } else {
+        if (replaceUnit) {
+          const targetUnits = new Set(rows.map(r => String(r.DaiDoi || '').toUpperCase()));
+          state.soldiers = rows.concat(state.soldiers.filter(s => !targetUnits.has(String(s.DaiDoi || '').toUpperCase())));
+        } else {
+          state.soldiers = rows.concat(state.soldiers);
+        }
+        saveLocal();
+        playSound('success');
+        alert(`Đã ${modeText} ${rows.length} quân nhân (${formatUnitLabel(detected.com)}) (chế độ Demo)!`);
+      }
+      await refreshDashboard();
     }
 
     // ==================== QUẢN LÝ ĐƠN VỊ ====================
