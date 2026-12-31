@@ -14,35 +14,42 @@
   <style>
     body {
       font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
-      background-color: #fbf4e6;
+      background-color: #eef3f0;
       color: #1f2937;
       position: relative;
       overflow-x: hidden;
     }
 
-    /* === NỀN ẢNH THẬT pexels-tu-n-anh-nguy-n-2158566085-35463122.jpg === */
+    /* === NỀN ẢNH THẬT (GIẢM ĐỘ RÕ 15% ĐỂ CHỮ NỔI BẬT) === */
     .e28-animated-bg {
       position: fixed;
       inset: 0;
       z-index: -1;
       overflow: hidden;
       pointer-events: none;
-      background:
-        url("pexels-tu-n-anh-nguy-n-2158566085-35463122.jpg") center center / cover no-repeat,
-        linear-gradient(135deg, #7f1d1d 0%, #f8ebd0 50%, #7f1d1d 100%);
+      background: linear-gradient(135deg, #123f2a 0%, #eaf1ec 50%, #123f2a 100%);
+    }
+
+    .e28-animated-bg::before {
+      content: "";
+      position: absolute;
+      inset: -1%;
+      background: url("pexels-tu-n-anh-nguy-n-2158566085-35463122.jpg") center center / cover no-repeat;
+      opacity: 0.85;
+      filter: saturate(0.92);
       animation: bgBreath 16s ease-in-out infinite;
     }
 
-    /* Lớp phủ dịu nhẹ giúp thẻ nội dung và chữ luôn rõ nét trên nền ảnh */
+    /* Lớp phủ dịu nhẹ đồng bộ sắc xanh lễ phục & nền trời sáng */
     .e28-animated-bg::after {
       content: "";
       position: absolute;
       inset: 0;
       background: linear-gradient(
         180deg,
-        rgba(255, 248, 231, 0.22) 0%,
-        rgba(255, 248, 231, 0.14) 50%,
-        rgba(127, 29, 29, 0.26) 100%
+        rgba(241, 246, 243, 0.34) 0%,
+        rgba(241, 246, 243, 0.28) 48%,
+        rgba(18, 63, 42, 0.32) 100%
       );
     }
 
@@ -51,70 +58,79 @@
       50%      { transform: scale(1.025); }
     }
 
-    /* === HEADER & THANH TAB THEO MẪU ĐỎ SON – VÀNG ĐỒNG === */
+    /* === HEADER & THANH TAB ĐỒNG BỘ XANH LỄ PHỤC – ĐỎ CỜ – VÀNG ĐỒNG === */
     .army-camo-bg {
-      background: linear-gradient(135deg, #7f1d1d 0%, #991b1b 55%, #651212 100%);
+      background: linear-gradient(135deg, #0f3d27 0%, #195b3c 55%, #0c3120 100%);
       border-bottom: 2px solid #d4af37;
     }
     .army-camo-bar {
-      background: linear-gradient(135deg, #7a1616 0%, #9e2222 50%, #681212 100%);
+      background: linear-gradient(135deg, #0f3d27 0%, #1b6140 52%, #103a26 100%);
       border-bottom: 3px solid #d4af37;
-      box-shadow: 0 2px 0 0 #f3d98b, 0 8px 24px rgba(100, 18, 18, 0.28);
+      box-shadow: 0 2px 0 0 #b91c1c, 0 8px 24px rgba(12, 49, 32, 0.30);
     }
     .army-camo-btn {
-      background: linear-gradient(135deg, #8b1e1e 0%, #b32626 100%);
-      color: #fef3c7;
+      background: linear-gradient(135deg, #165235 0%, #1f7048 100%);
+      color: #fef9e7;
       border: 1.5px solid #d4af37;
-      box-shadow: 0 2px 8px rgba(127, 29, 29, 0.24);
+      box-shadow: 0 2px 8px rgba(15, 61, 39, 0.26);
       transition: all 0.2s ease;
     }
     .army-camo-btn:hover {
-      background: linear-gradient(135deg, #6b1414 0%, #991b1b 100%);
-      box-shadow: 0 4px 14px rgba(127, 29, 29, 0.36);
+      background: linear-gradient(135deg, #0f3d27 0%, #185c3b 100%);
+      box-shadow: 0 4px 14px rgba(185, 28, 28, 0.22), 0 4px 12px rgba(15, 61, 39, 0.32);
+      border-color: #facc15;
       transform: translateY(-1px);
     }
 
     @keyframes wave { 0%, 100% { transform: rotate(-2deg) skewX(0deg); } 50% { transform: rotate(2deg) skewX(-3deg); } }
     .flag-wave { display: inline-block; transform-origin: left center; animation: wave 2.8s ease-in-out infinite; }
     .tab-active {
-      background: #fdf6e3 !important;
-      color: #7f1d1d !important;
-      border-color: #d4af37 !important;
-      box-shadow: 0 -2px 0 0 #7f1d1d inset, 0 2px 6px rgba(127, 29, 29, 0.12);
+      background: #f5f9f6 !important;
+      color: #0f3d27 !important;
+      border-color: #b91c1c !important;
+      box-shadow: 0 -2px 0 0 #b91c1c inset, 0 2px 6px rgba(15, 61, 39, 0.14);
     }
 
-    /* === KHUNG NỘI DUNG (CARD) KEM NGÀ TRONG TRẺO, VIỀN ĐÔI ĐỎ SON – VÀNG ĐỒNG === */
+    /* === KHUNG NỘI DUNG (CARD) TRONG TRẺO, VIỀN XANH LỄ PHỤC – VÀNG ĐỒNG === */
     .card {
       position: relative;
       z-index: 1;
-      background: rgba(255, 252, 244, 0.93);
-      backdrop-filter: blur(2px);
-      border: 1.5px solid #c8a23a;
+      background: rgba(252, 254, 252, 0.92);
+      backdrop-filter: blur(4px);
+      border: 1.5px solid rgba(25, 91, 60, 0.32);
       box-shadow:
-        0 0 0 1px rgba(139, 30, 30, 0.28) inset,
-        0 8px 24px rgba(100, 20, 20, 0.13);
+        0 0 0 1px rgba(212, 175, 55, 0.28) inset,
+        0 8px 24px rgba(15, 50, 34, 0.12);
     }
 
     footer.e28-footer {
       position: relative;
       z-index: 1;
-      background: linear-gradient(135deg, #6b1414 0%, #8f1d1d 50%, #5c1010 100%);
+      background: linear-gradient(135deg, #0d3623 0%, #175437 50%, #0b2d1d 100%);
       color: #fde68a;
       border-top: 2px solid #d4af37;
     }
 
-    /* Đồng bộ sắc chữ tiêu đề bên trong card với tông đỏ son quyền uy */
+    /* Đồng bộ sắc chữ tiêu đề và bảng với tông xanh lễ phục – đỏ son */
     .card h2.text-green-900,
     .card h3.text-green-900 {
-      color: #7f1d1d;
+      color: #0f3d27;
+    }
+    .card table thead tr.bg-green-900 {
+      background: linear-gradient(90deg, #0f3d27 0%, #195b3c 100%);
+    }
+    .card input:focus,
+    .card select:focus {
+      border-color: #195b3c;
+      box-shadow: 0 0 0 2px rgba(25, 91, 60, 0.18);
     }
 
-    .loader-spinner { width: 44px; height: 44px; border: 4px solid #f3e5c3; border-top-color: #8b1e1e; border-right-color: #d4af37; border-radius: 50%; animation: spin 0.8s linear infinite; }
+    .loader-spinner { width: 44px; height: 44px; border: 4px solid #dbe7e0; border-top-color: #165235; border-right-color: #b91c1c; border-radius: 50%; animation: spin 0.8s linear infinite; }
     @keyframes spin { to { transform: rotate(360deg); } }
   </style>
 </head>
 <body class="min-h-screen flex flex-col text-slate-800">
-  <!-- NỀN ẢNH THẬT pexels-tu-n-anh-nguy-n-2158566085-35463122.jpg -->
+  <!-- NỀN ẢNH THẬT (GIẢM ĐỘ RÕ 15% - ĐỒNG BỘ MÀU LỄ PHỤC) -->
   <div class="e28-animated-bg" aria-hidden="true"></div>
 
   <!-- HEADER -->
