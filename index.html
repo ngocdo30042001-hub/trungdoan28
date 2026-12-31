@@ -601,25 +601,43 @@
         </form>
       </div>
 
-      <div class="card rounded-2xl p-5">
-        <div class="flex items-center justify-between mb-3">
-          <h3 class="text-sm font-extrabold text-green-900 uppercase">Danh Sách Tài Khoản Cán Bộ & Vệ Binh</h3>
-          <span id="userCountBadge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-green-100 text-green-800">0 tài khoản</span>
+      <div class="card rounded-2xl p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <h3 class="text-sm font-extrabold text-green-900 uppercase">Danh Sách Tài Khoản Cán Bộ &amp; Vệ Binh Theo Đơn Vị</h3>
+            <span id="userCountBadge" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-green-100 text-green-800">0 tài khoản</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <input id="userSearchInput" oninput="renderUsersTable()" type="text" placeholder="Tìm username / họ tên / đơn vị / SĐT..." class="rounded-lg border border-slate-300 px-3 py-1.5 text-xs w-56" />
+            <button id="btnBackToUserUnits" type="button" onclick="backToUserUnits()" class="hidden text-xs bg-slate-200 hover:bg-slate-300 px-3 py-1.5 rounded-lg font-bold">← Quay lại danh sách đơn vị</button>
+          </div>
         </div>
-        <div class="overflow-x-auto">
-          <table class="w-full text-xs text-left border-collapse">
-            <thead>
-              <tr class="bg-green-900 text-yellow-200">
-                <th class="p-2.5 rounded-tl-lg">Username</th>
-                <th class="p-2.5">Họ tên / Chức vụ</th>
-                <th class="p-2.5">Quyền</th>
-                <th class="p-2.5">Đơn vị</th>
-                <th class="p-2.5">SĐT Zalo</th>
-                <th class="p-2.5 rounded-tr-lg text-center">Thao tác</th>
-              </tr>
-            </thead>
-            <tbody id="usersTableBody" class="divide-y divide-slate-200"></tbody>
-          </table>
+
+        <div id="userUnitGrid" class="space-y-3"></div>
+
+        <div id="userDetailWrap" class="hidden space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2 bg-green-50 border border-green-200 rounded-xl px-4 py-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <span id="userDetailTitle" class="text-xs font-extrabold text-green-900 uppercase"></span>
+              <span id="userDetailCount" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-green-900 text-yellow-200"></span>
+            </div>
+            <button id="btnAddUserForUnit" type="button" onclick="prefillUserFormForSelectedUnit()" class="hidden text-[11px] army-camo-btn px-3 py-1 rounded-lg font-bold">+ Thêm tài khoản đơn vị này</button>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs text-left border-collapse">
+              <thead>
+                <tr class="bg-green-900 text-yellow-200">
+                  <th class="p-2.5 rounded-tl-lg">Username</th>
+                  <th class="p-2.5">Họ tên / Chức vụ</th>
+                  <th class="p-2.5">Quyền</th>
+                  <th class="p-2.5">Đơn vị</th>
+                  <th class="p-2.5">SĐT Zalo</th>
+                  <th class="p-2.5 rounded-tr-lg text-center">Thao tác</th>
+                </tr>
+              </thead>
+              <tbody id="usersTableBody" class="divide-y divide-slate-200"></tbody>
+            </table>
+          </div>
         </div>
       </div>
     </section>
@@ -1563,6 +1581,10 @@
       state.user = null;
       selectedSoldierUnit = '';
       selectedSoldierIds.clear();
+      selectedUserUnit = '';
+      expandedUserGroups = new Set(['GRP_REGIMENT']);
+      const userSearchEl = document.getElementById('userSearchInput');
+      if (userSearchEl) userSearchEl.value = '';
       document.getElementById('officerDashboard').classList.add('hidden');
       document.getElementById('soldiersLockMsg').classList.remove('hidden');
       document.getElementById('soldiersPanel').classList.add('hidden');
@@ -2490,6 +2512,7 @@
       onBattalionChange();
       populateUserUnitSelect();
       renderUnitsTable();
+      renderUsersTable();
       showToast(orig ? 'Đã cập nhật đơn vị!' : 'Đã thêm đơn vị mới!');
     }
     async function deleteUnit(maDonVi) {
@@ -2517,6 +2540,7 @@
       onBattalionChange();
       populateUserUnitSelect();
       renderUnitsTable();
+      renderUsersTable();
     }
     function renderUnitsTable() {
       const tbody = document.getElementById('unitsTableBody');
@@ -2592,6 +2616,272 @@
       document.getElementById('btnSaveUser').textContent = '💾 Cập Nhật';
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
+    let selectedUserUnit = '';
+    let expandedUserGroups = new Set(['GRP_REGIMENT']);
+    const ROLE_LABELS = {
+      REGIMENT: 'Trung đoàn',
+      BATTALION: 'Tiểu đoàn',
+      COMPANY: 'Đại đội',
+      PLATOON: 'Trung đội',
+      GUARD: 'Vệ binh cổng'
+    };
+    const ROLE_BADGE_CLASSES = {
+      REGIMENT: 'bg-red-100 text-red-800 border-red-200',
+      BATTALION: 'bg-amber-100 text-amber-800 border-amber-200',
+      COMPANY: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+      PLATOON: 'bg-sky-100 text-sky-800 border-sky-200',
+      GUARD: 'bg-slate-200 text-slate-800 border-slate-300'
+    };
+    function getUserUnitKey(u) {
+      const role = String(u.Role || '').trim().toUpperCase();
+      const code = String(u.UnitCode || '').trim().toUpperCase();
+      if (role === 'GUARD') return 'GUARD:' + (code || 'E28');
+      return code || 'KHAC';
+    }
+    function formatUserUnitKeyLabel(key) {
+      if (!key) return '';
+      if (key.startsWith('GUARD:')) {
+        const c = key.slice(6) || 'E28';
+        return c === 'E28' ? 'Vệ binh cổng (Trung đoàn 28)' : `Vệ binh cổng (${formatUnitLabel(c)})`;
+      }
+      if (key === 'E28') return 'Trung đoàn 28 (Chỉ huy / Trực ban)';
+      if (key === 'KHAC') return 'Đơn vị khác';
+      const u = getMergedUnits().find(x => String(x.MaDonVi).toUpperCase() === key);
+      if (u && String(u.CapDonVi || '').toUpperCase() === 'BATTALION') {
+        return `Chỉ huy ${u.TenDonVi}`;
+      }
+      return formatUnitLabel(key);
+    }
+    function toggleUserUnitGroup(groupId) {
+      if (expandedUserGroups.has(groupId)) expandedUserGroups.delete(groupId);
+      else expandedUserGroups.add(groupId);
+      renderUsersTable();
+    }
+    function selectUserUnit(unitKey) {
+      selectedUserUnit = unitKey;
+      const searchEl = document.getElementById('userSearchInput');
+      if (searchEl) searchEl.value = '';
+      renderUsersTable();
+    }
+    function backToUserUnits() {
+      selectedUserUnit = '';
+      const searchEl = document.getElementById('userSearchInput');
+      if (searchEl) searchEl.value = '';
+      renderUsersTable();
+    }
+    function prefillUserFormForSelectedUnit() {
+      if (!selectedUserUnit) return;
+      resetUserForm();
+      const roleSel = document.getElementById('uaRole');
+      const unitSel = document.getElementById('uaUnit');
+      if (selectedUserUnit.startsWith('GUARD:')) {
+        const c = selectedUserUnit.slice(6) || 'E28';
+        if (roleSel) roleSel.value = 'GUARD';
+        populateUserUnitSelect(c);
+        if (unitSel && Array.from(unitSel.options).some(o => o.value.toUpperCase() === c)) unitSel.value = c;
+      } else {
+        const u = getMergedUnits().find(x => String(x.MaDonVi).toUpperCase() === selectedUserUnit);
+        const role = u ? String(u.CapDonVi || 'COMPANY').toUpperCase() : (selectedUserUnit === 'E28' ? 'REGIMENT' : 'COMPANY');
+        if (roleSel) roleSel.value = role;
+        populateUserUnitSelect(selectedUserUnit);
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      const unameEl = document.getElementById('uaUsername');
+      if (unameEl) setTimeout(() => unameEl.focus(), 250);
+    }
+    function buildUserUnitGroups(byKey) {
+      const sourceUnits = (state.units && state.units.length > 1)
+        ? state.units.filter(u => (u.TrangThai || 'ACTIVE') === 'ACTIVE')
+        : getMergedUnits();
+      const placedKeys = new Set();
+      const groups = [];
+
+      // 1. Khối Trung đoàn & Vệ binh
+      const regItems = [
+        { key: 'E28', label: 'Trung đoàn 28 (Chỉ huy / Trực ban)', sub: 'Mã: E28 • Cấp Trung đoàn' },
+        { key: 'GUARD:E28', label: 'Vệ binh cổng (Trung đoàn 28)', sub: 'Mã: E28 • Quyền Vệ binh' }
+      ];
+      placedKeys.add('E28');
+      placedKeys.add('GUARD:E28');
+      Object.keys(byKey).forEach(k => {
+        if (k.startsWith('GUARD:') && !placedKeys.has(k)) {
+          const c = k.slice(6) || 'E28';
+          regItems.push({ key: k, label: `Vệ binh cổng (${formatUnitLabel(c)})`, sub: `Mã: ${c} • Quyền Vệ binh` });
+          placedKeys.add(k);
+        }
+      });
+      groups.push({ id: 'GRP_REGIMENT', title: 'Khối Trung đoàn & Vệ binh', items: regItems });
+
+      // 2. Các Đại đội / Trung đội trực thuộc Trung đoàn 28
+      const directItems = sourceUnits
+        .filter(u => {
+          const lvl = String(u.CapDonVi || '').toUpperCase();
+          const parent = String(u.DonViCapTren || '').toUpperCase();
+          return (lvl === 'COMPANY' || lvl === 'PLATOON') && parent === 'E28';
+        })
+        .map(u => {
+          const k = String(u.MaDonVi).toUpperCase();
+          placedKeys.add(k);
+          return {
+            key: k,
+            label: u.TenDonVi,
+            sub: `Mã: ${u.MaDonVi} • ${ROLE_LABELS[String(u.CapDonVi || '').toUpperCase()] || u.CapDonVi}`
+          };
+        });
+      if (directItems.length > 0) {
+        groups.push({ id: 'GRP_E28_DIRECT', title: 'Các đơn vị trực thuộc Trung đoàn 28', items: directItems });
+      }
+
+      // 3. Các Tiểu đoàn & đơn vị trực thuộc
+      const battalions = sourceUnits.filter(u => String(u.CapDonVi || '').toUpperCase() === 'BATTALION');
+      battalions.forEach(b => {
+        const bCode = String(b.MaDonVi).toUpperCase();
+        const items = [{ key: bCode, label: `Chỉ huy ${b.TenDonVi}`, sub: `Mã: ${b.MaDonVi} • Cấp Tiểu đoàn` }];
+        placedKeys.add(bCode);
+        sourceUnits.forEach(u => {
+          const lvl = String(u.CapDonVi || '').toUpperCase();
+          const parent = String(u.DonViCapTren || '').toUpperCase();
+          if ((lvl === 'COMPANY' || lvl === 'PLATOON') && parent === bCode) {
+            const k = String(u.MaDonVi).toUpperCase();
+            placedKeys.add(k);
+            const shortName = String(u.TenDonVi || '').replace(/\s*-\s*D\d+$/i, '').trim() || u.TenDonVi;
+            items.push({
+              key: k,
+              label: shortName,
+              sub: `Mã: ${u.MaDonVi} • ${ROLE_LABELS[lvl] || lvl}`
+            });
+          }
+        });
+        groups.push({ id: 'GRP_BAT_' + bCode, title: b.TenDonVi, items });
+      });
+
+      // 4. Đơn vị khác (nếu có tài khoản trong Sheets không khớp danh mục đơn vị)
+      const otherItems = Object.keys(byKey)
+        .filter(k => !placedKeys.has(k))
+        .sort()
+        .map(k => ({ key: k, label: formatUserUnitKeyLabel(k), sub: `Mã: ${k}` }));
+      if (otherItems.length > 0) {
+        groups.push({ id: 'GRP_OTHER', title: 'Đơn vị khác', items: otherItems });
+      }
+      return groups;
+    }
+    function renderUserRowHtml(u) {
+      const role = String(u.Role || '').trim().toUpperCase();
+      const roleLabel = ROLE_LABELS[role] || role || '—';
+      const badgeCls = ROLE_BADGE_CLASSES[role] || 'bg-slate-100 text-slate-700 border-slate-200';
+      const unitLabel = role === 'GUARD' ? formatUserUnitKeyLabel(getUserUnitKey(u)) : formatUnitLabel(u.UnitCode);
+      return `
+        <tr class="hover:bg-green-50/50">
+          <td class="p-2.5 font-mono font-bold text-green-900 whitespace-nowrap">${escHtml(u.Username)}</td>
+          <td class="p-2.5"><strong>${escHtml(u.FullName)}</strong>${u.Rank ? `<br/><span class="text-slate-500">${escHtml(u.Rank)}</span>` : ''}</td>
+          <td class="p-2.5 whitespace-nowrap"><span class="inline-block text-[11px] font-bold px-2 py-0.5 rounded-full border ${badgeCls}">${escHtml(roleLabel)}</span></td>
+          <td class="p-2.5 font-bold">${escHtml(unitLabel)}</td>
+          <td class="p-2.5 whitespace-nowrap">${u.Phone ? escHtml(u.Phone) : '<span class="text-slate-400">Chưa có</span>'}</td>
+          <td class="p-2.5 text-center space-x-2 whitespace-nowrap">
+            <button type="button" onclick="editUserAccount('${escJs(u.Username)}')" class="text-blue-700 hover:underline font-bold">Sửa</button>
+            <button type="button" onclick="deleteUserAccount('${escJs(u.Username)}')" class="text-red-600 hover:underline font-bold">Xóa</button>
+          </td>
+        </tr>
+      `;
+    }
+    function renderUsersTable() {
+      const badge = document.getElementById('userCountBadge');
+      const grid = document.getElementById('userUnitGrid');
+      const wrap = document.getElementById('userDetailWrap');
+      const backBtn = document.getElementById('btnBackToUserUnits');
+      const addForUnitBtn = document.getElementById('btnAddUserForUnit');
+      const titleEl = document.getElementById('userDetailTitle');
+      const countEl = document.getElementById('userDetailCount');
+      const tbody = document.getElementById('usersTableBody');
+      if (!grid || !wrap || !tbody) return;
+
+      if (badge) badge.textContent = _usersCache.length + ' tài khoản';
+      const q = (document.getElementById('userSearchInput')?.value || '').trim().toLowerCase();
+
+      const byKey = {};
+      _usersCache.forEach(u => {
+        const k = getUserUnitKey(u);
+        if (!byKey[k]) byKey[k] = [];
+        byKey[k].push(u);
+      });
+
+      // Chế độ hiển thị theo đơn vị (mặc định, không đổ toàn bộ danh sách tài khoản)
+      if (!selectedUserUnit && !q) {
+        grid.classList.remove('hidden');
+        wrap.classList.add('hidden');
+        if (backBtn) backBtn.classList.add('hidden');
+        if (addForUnitBtn) addForUnitBtn.classList.add('hidden');
+
+        const groups = buildUserUnitGroups(byKey);
+        grid.innerHTML = groups.map(g => {
+          const isOpen = expandedUserGroups.has(g.id);
+          const totalAcc = g.items.reduce((sum, it) => sum + ((byKey[it.key] || []).length), 0);
+          const emptyCount = g.items.filter(it => (byKey[it.key] || []).length === 0).length;
+          const cardsHtml = g.items.map(it => {
+            const cnt = (byKey[it.key] || []).length;
+            const pillCls = cnt > 0
+              ? 'bg-green-900 text-yellow-200'
+              : 'bg-slate-200 text-slate-600';
+            const cardCls = cnt > 0
+              ? 'border-green-200 bg-green-50/60 hover:bg-green-100 hover:border-green-500'
+              : 'border-slate-200 bg-slate-50/80 hover:bg-amber-50 hover:border-amber-400';
+            return `<button type="button" onclick="selectUserUnit('${escJs(it.key)}')" class="text-left p-3.5 rounded-xl border ${cardCls} transition flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <p class="text-xs font-extrabold text-green-900 truncate">${escHtml(it.label)}</p>
+                <p class="text-[11px] text-slate-500 mt-0.5 truncate">${escHtml(it.sub)}</p>
+              </div>
+              <span class="shrink-0 text-[11px] font-bold px-2.5 py-1 rounded-full ${pillCls}">${cnt} TK</span>
+            </button>`;
+          }).join('');
+
+          return `<div class="rounded-xl border border-green-200 overflow-hidden bg-white/75">
+            <button type="button" onclick="toggleUserUnitGroup('${escJs(g.id)}')" class="w-full px-4 py-2.5 bg-green-50/90 hover:bg-green-100/80 transition flex flex-wrap items-center justify-between gap-2 text-left">
+              <span class="text-xs font-extrabold text-green-900 uppercase flex items-center gap-2">
+                <span class="inline-block w-3 text-center">${isOpen ? '▾' : '▸'}</span>
+                <span>${escHtml(g.title)}</span>
+              </span>
+              <span class="flex flex-wrap items-center gap-1.5">
+                ${emptyCount > 0 ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200">${emptyCount} chưa có TK</span>` : ''}
+                <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-green-900 text-yellow-200">${g.items.length} đơn vị • ${totalAcc} TK</span>
+              </span>
+            </button>
+            <div class="${isOpen ? '' : 'hidden'} p-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 border-t border-green-100">
+              ${cardsHtml}
+            </div>
+          </div>`;
+        }).join('');
+        return;
+      }
+
+      // Chế độ xem chi tiết 1 đơn vị hoặc kết quả tìm kiếm nhanh
+      grid.classList.add('hidden');
+      wrap.classList.remove('hidden');
+      if (backBtn) backBtn.classList.remove('hidden');
+
+      let rows = selectedUserUnit ? (byKey[selectedUserUnit] || []).slice() : _usersCache.slice();
+      if (q) {
+        rows = rows.filter(u => {
+          const role = String(u.Role || '').trim().toUpperCase();
+          const haystack = `${u.Username || ''} ${u.FullName || ''} ${u.Rank || ''} ${u.Phone || ''} ${u.UnitCode || ''} ${formatUnitLabel(u.UnitCode)} ${role} ${ROLE_LABELS[role] || ''} ${formatUserUnitKeyLabel(getUserUnitKey(u))}`.toLowerCase();
+          return haystack.includes(q);
+        });
+      }
+
+      if (selectedUserUnit) {
+        if (titleEl) titleEl.textContent = `Đơn vị: ${formatUserUnitKeyLabel(selectedUserUnit)}`;
+        if (addForUnitBtn) addForUnitBtn.classList.remove('hidden');
+      } else {
+        if (titleEl) titleEl.textContent = `Kết quả tìm kiếm: "${q}"`;
+        if (addForUnitBtn) addForUnitBtn.classList.add('hidden');
+      }
+      if (countEl) countEl.textContent = `${rows.length} tài khoản`;
+
+      if (rows.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="p-6 text-center text-slate-500">${selectedUserUnit && !q ? 'Chưa có tài khoản quản trị nào cho đơn vị này.' : 'Không tìm thấy tài khoản phù hợp.'}</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = rows.map(renderUserRowHtml).join('');
+    }
     async function loadUsersTable() {
       populateUserUnitSelect();
       if (state.gasUrl && state.auth) {
@@ -2606,20 +2896,7 @@
           FullName: u.fullName, Rank: u.rank, Phone: u.phone || ''
         }));
       }
-      document.getElementById('userCountBadge').textContent = _usersCache.length + ' tài khoản';
-      document.getElementById('usersTableBody').innerHTML = _usersCache.map(u => `
-        <tr class="hover:bg-green-50/50">
-          <td class="p-2.5 font-mono font-bold text-green-900">${escHtml(u.Username)}</td>
-          <td class="p-2.5"><strong>${escHtml(u.FullName)}</strong><br/><span class="text-slate-500">${escHtml(u.Rank || '')}</span></td>
-          <td class="p-2.5 font-semibold">${escHtml(u.Role)}</td>
-          <td class="p-2.5 font-bold">${escHtml(formatUnitLabel(u.UnitCode))}</td>
-          <td class="p-2.5">${u.Phone ? escHtml(u.Phone) : '<span class="text-slate-400">Chưa có</span>'}</td>
-          <td class="p-2.5 text-center space-x-2 whitespace-nowrap">
-            <button onclick="editUserAccount('${escJs(u.Username)}')" class="text-blue-700 hover:underline font-bold">Sửa</button>
-            <button onclick="deleteUserAccount('${escJs(u.Username)}')" class="text-red-600 hover:underline font-bold">Xóa</button>
-          </td>
-        </tr>
-      `).join('');
+      renderUsersTable();
     }
     async function saveUserAccount(e) {
       e.preventDefault();
