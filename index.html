@@ -650,14 +650,36 @@
 
     const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbxu-ecJn5qyQCjXdrdg_r_rEl-M0pPOqR8xYc_BBOJmFrEz-XhY1FFDebNUuFHrFpf3/exec';
 
+    function safeGetStorage(key, fallback = '') {
+      try {
+        const val = localStorage.getItem(key);
+        return val === null ? fallback : val;
+      } catch (_) {
+        return fallback;
+      }
+    }
+    function safeSetStorage(key, value) {
+      try {
+        localStorage.setItem(key, value);
+      } catch (_) {}
+    }
+    function safeParseStorage(key, fallback) {
+      try {
+        const raw = safeGetStorage(key, '');
+        return raw ? JSON.parse(raw) : fallback;
+      } catch (_) {
+        return fallback;
+      }
+    }
+
     let state = {
-      gasUrl: localStorage.getItem('E28_GAS_URL') || DEFAULT_GAS_URL,
-      aesKey: localStorage.getItem('E28_AES_KEY') || '',
-      units: JSON.parse(localStorage.getItem('E28_UNITS_V6') || 'null') || [...DEFAULT_UNITS],
+      gasUrl: safeGetStorage('E28_GAS_URL', '') || DEFAULT_GAS_URL,
+      aesKey: safeGetStorage('E28_AES_KEY', ''),
+      units: safeParseStorage('E28_UNITS_V6', null) || [...DEFAULT_UNITS],
       auth: null,
       user: null,
-      visits: JSON.parse(localStorage.getItem('E28_VISITS') || '[]'),
-      soldiers: JSON.parse(localStorage.getItem('E28_SOLDIERS') || '[]'),
+      visits: safeParseStorage('E28_VISITS', []),
+      soldiers: safeParseStorage('E28_SOLDIERS', []),
       chart: null
     };
 
@@ -876,9 +898,9 @@
     });
 
     function saveLocal() {
-      localStorage.setItem('E28_VISITS', JSON.stringify(state.visits));
-      localStorage.setItem('E28_SOLDIERS', JSON.stringify(state.soldiers));
-      localStorage.setItem('E28_UNITS_V6', JSON.stringify(state.units));
+      safeSetStorage('E28_VISITS', JSON.stringify(state.visits));
+      safeSetStorage('E28_SOLDIERS', JSON.stringify(state.soldiers));
+      safeSetStorage('E28_UNITS_V6', JSON.stringify(state.units));
     }
 
     function updateConnBadge() {
@@ -902,8 +924,8 @@
     function saveConfig() {
       state.gasUrl = document.getElementById('gasUrlInput').value.trim();
       state.aesKey = document.getElementById('aesKeyInput').value.trim();
-      localStorage.setItem('E28_GAS_URL', state.gasUrl);
-      localStorage.setItem('E28_AES_KEY', state.aesKey);
+      safeSetStorage('E28_GAS_URL', state.gasUrl);
+      safeSetStorage('E28_AES_KEY', state.aesKey);
       updateConnBadge();
       closeConfigModal();
       alert(state.gasUrl ? 'Đã lưu cấu hình Google Apps Script & Két sắt AES-256!' : 'Đã lưu cấu hình (chế độ Demo Offline).');
@@ -2118,4 +2140,7 @@
                 <button type="button" onclick="copyTextSafe('${escJs(zPhone)}'); showToast('Đã copy SĐT: ${escJs(zPhone)}')" class="text-[11px] font-bold text-slate-600 hover:text-green-800">Copy SĐT</button>
               </div>
               <div class="grid grid-cols-3 gap-1.5">
-                <a href="https://zalo.me/${escHtml(zPhone)}" target="_blank" rel="noopener n
+                <a href="https://zalo.me/${escHtml(zPhone)}" target="_blank" rel="noopener noreferrer" onclick="copyGateMsgByIdx(${idx})" class="text-center bg-blue-600 hover:bg-blue-700 text-white py-2 px-2 rounded-lg font-bold text-[11px] transition">💬 Mở Zalo</a>
+                <a href="sms:${escHtml(zPhone)}?body=${msgEncoded}" class="text-center bg-emerald-600 hover:bg-emerald-700 text-white py-2 px-2 rounded-lg font-bold text-[11px] transition">✉️ Gửi SMS</a>
+                <a href="tel:${escHtml(zPhone)}" class="text-center bg-amber-600 hover:bg-amber-700 text-white py-2 px-2 rounded-lg font-bold text-[11px] transition">📞 Gọi điện</a>
+              </div>
