@@ -159,14 +159,15 @@
         <span id="userBadge" class="hidden text-xs bg-black/30 px-3 py-1.5 rounded-lg border border-yellow-400/40 font-semibold text-yellow-200"></span>
         <button id="btnSoundToggle" onclick="toggleSound()" class="text-xs bg-white/15 hover:bg-white/25 px-3 py-1.5 rounded-lg border border-yellow-400/40 font-semibold text-yellow-200 transition" title="Bật/tắt âm thanh thông báo">🔊 Âm thanh</button>
         <button id="btnConfig" onclick="openConfigModal()" class="hidden text-xs bg-white/15 hover:bg-white/25 px-3 py-1.5 rounded-lg border border-white/25 font-medium">⚙ CSDL & Bảo mật</button>
+        <button id="btnHeaderLogin" onclick="goToLogin()" class="text-xs bg-yellow-400 hover:bg-yellow-300 text-green-950 px-3 py-1.5 rounded-lg font-bold shadow transition">🔐 Đăng nhập</button>
         <button id="btnLogout" onclick="logout()" class="hidden text-xs bg-red-600/80 hover:bg-red-700 px-3 py-1.5 rounded-lg font-semibold">Đăng xuất</button>
       </div>
     </div>
 
     <div class="max-w-7xl mx-auto px-4 pb-2 flex gap-2 overflow-x-auto">
       <button id="tabBtn-guest" onclick="switchTab('guest')" class="tab-active px-4 py-2 rounded-t-lg text-xs sm:text-sm font-bold border-b-2 transition whitespace-nowrap">📝 Khách Đăng Ký & Tra Cứu</button>
-      <button id="tabBtn-officer" onclick="switchTab('officer')" class="px-4 py-2 rounded-t-lg text-xs sm:text-sm font-bold text-green-100 hover:bg-white/10 border-b-2 border-transparent transition whitespace-nowrap">🛡 Cán Bộ & Duyệt Phiếu</button>
-      <button id="tabBtn-soldiers" onclick="switchTab('soldiers')" class="px-4 py-2 rounded-t-lg text-xs sm:text-sm font-bold text-green-100 hover:bg-white/10 border-b-2 border-transparent transition whitespace-nowrap">👥 DS Quân Nhân & Excel</button>
+      <button id="tabBtn-officer" onclick="switchTab('officer')" class="hidden px-4 py-2 rounded-t-lg text-xs sm:text-sm font-bold text-green-100 hover:bg-white/10 border-b-2 border-transparent transition whitespace-nowrap">🛡 Cán Bộ & Duyệt Phiếu</button>
+      <button id="tabBtn-soldiers" onclick="switchTab('soldiers')" class="hidden px-4 py-2 rounded-t-lg text-xs sm:text-sm font-bold text-green-100 hover:bg-white/10 border-b-2 border-transparent transition whitespace-nowrap">👥 DS Quân Nhân & Excel</button>
       <button id="tabBtn-units" onclick="switchTab('units')" class="hidden px-4 py-2 rounded-t-lg text-xs sm:text-sm font-bold text-green-100 hover:bg-white/10 border-b-2 border-transparent transition whitespace-nowrap">🏢 Quản Lý Đơn Vị (E28)</button>
       <button id="tabBtn-users" onclick="switchTab('users')" class="hidden px-4 py-2 rounded-t-lg text-xs sm:text-sm font-bold text-green-100 hover:bg-white/10 border-b-2 border-transparent transition whitespace-nowrap">🔐 Quản Lý Tài Khoản (E28)</button>
       <button id="tabBtn-guard" onclick="switchTab('guard')" class="hidden px-4 py-2 rounded-t-lg text-xs sm:text-sm font-bold text-green-100 hover:bg-white/10 border-b-2 border-transparent transition whitespace-nowrap">📷 Vệ Binh Quét QR</button>
@@ -341,26 +342,6 @@
 
     <!-- TAB 2: CÁN BỘ & DUYỆT PHIẾU -->
     <section id="tab-officer" class="hidden space-y-6">
-      <div id="loginPanel" class="max-w-md mx-auto card rounded-2xl p-6 mt-4">
-        <div class="text-center mb-5">
-          <div class="w-14 h-14 mx-auto rounded-full army-camo-bg flex items-center justify-center text-2xl mb-2 border-2 border-yellow-400">🛡</div>
-          <h2 class="text-lg font-extrabold text-green-900 uppercase">Đăng Nhập Cán Bộ / Vệ Binh</h2>
-          
-        </div>
-        <form onsubmit="doLogin(event)" class="space-y-4">
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">Tài khoản</label>
-            <input id="loginUser" type="text" required placeholder="VD: admin_e28, chihuy_d1, c3d1, vebinh_e28" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm" />
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">Mật khẩu</label>
-            <input id="loginPass" type="password" required placeholder="••••••" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm" />
-          </div>
-          <button type="submit" class="w-full army-camo-btn py-2.5 rounded-xl font-bold text-sm">Đăng Nhập</button>
-        </form>
-
-      </div>
-
       <div id="officerDashboard" class="hidden space-y-6">
         <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
           <div class="card rounded-2xl p-4"><p class="text-xs font-bold text-slate-500">Tổng Phiếu</p><p id="statTotal" class="text-2xl font-extrabold text-green-900 mt-1">0</p></div>
@@ -653,6 +634,29 @@
       </div>
     </section>
   </main>
+
+
+  <!-- LOGIN MODAL (RIÊNG BIỆT) -->
+  <div id="loginModal" class="hidden fixed inset-0 bg-black/55 backdrop-blur-[2px] z-50 flex items-center justify-center p-4" onclick="if(event.target===this) closeLoginModal()">
+    <div id="loginPanel" class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border-2 border-green-800/30 relative">
+      <button type="button" onclick="closeLoginModal()" class="absolute top-3 right-3 text-slate-400 hover:text-slate-700 font-bold text-lg px-2 py-0.5 rounded-lg hover:bg-slate-100" aria-label="Đóng">✕</button>
+      <div class="text-center mb-5">
+        <div class="w-14 h-14 mx-auto rounded-full army-camo-bg flex items-center justify-center text-2xl mb-2 border-2 border-yellow-400">🛡</div>
+        <h2 class="text-lg font-extrabold text-green-900 uppercase">Đăng Nhập Cán Bộ / Vệ Binh</h2>
+      </div>
+      <form onsubmit="doLogin(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Tài khoản</label>
+          <input id="loginUser" type="text" required placeholder="VD: admin_e28, chihuy_d1, c3d1, vebinh_e28" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-green-700" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Mật khẩu</label>
+          <input id="loginPass" type="password" required placeholder="••••••" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-green-700" />
+        </div>
+        <button type="submit" class="w-full army-camo-btn py-2.5 rounded-xl font-bold text-sm">Đăng Nhập</button>
+      </form>
+    </div>
+  </div>
 
   <!-- ALERT DETAIL MODAL -->
   <div id="alertModal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
@@ -1197,8 +1201,15 @@
     }
 
     function switchTab(name) {
+      if (!state.user && name !== 'guest') {
+        openLoginModal();
+        return;
+      }
       if (state.user && state.user.role === 'GUARD' && name !== 'guard') {
         name = 'guard';
+      }
+      if (state.user && (name === 'units' || name === 'users') && state.user.role !== 'REGIMENT') {
+        name = 'officer';
       }
       const tabNames = {
         guest: 'Khách Đăng Ký',
@@ -1427,11 +1438,15 @@
         state.user = u;
       }
 
+      document.getElementById('btnHeaderLogin').classList.add('hidden');
       document.getElementById('btnLogout').classList.remove('hidden');
       const ub = document.getElementById('userBadge');
       ub.classList.remove('hidden');
       ub.textContent = `${state.user.fullName} • ${formatUnitLabel(state.user.unitCode)}`;
       playSound('success');
+
+      closeLoginModal();
+      document.getElementById('loginPass').value = '';
 
       if (state.user.role === 'GUARD') {
         // Tài khoản Vệ binh cổng chỉ được vào duy nhất mục Vệ binh quét QR
@@ -1444,7 +1459,9 @@
         return;
       }
 
-      document.getElementById('loginPanel').classList.add('hidden');
+      document.getElementById('tabBtn-guest').classList.remove('hidden');
+      document.getElementById('tabBtn-officer').classList.remove('hidden');
+      document.getElementById('tabBtn-soldiers').classList.remove('hidden');
       document.getElementById('officerDashboard').classList.remove('hidden');
       document.getElementById('soldiersLockMsg').classList.add('hidden');
       document.getElementById('soldiersPanel').classList.remove('hidden');
@@ -1453,7 +1470,24 @@
       document.getElementById('tabBtn-guard').classList.toggle('hidden', state.user.role !== 'REGIMENT');
       document.getElementById('btnConfig').classList.toggle('hidden', state.user.role !== 'REGIMENT');
 
+      switchTab('officer');
       await refreshDashboard();
+    }
+
+    function openLoginModal() {
+      const m = document.getElementById('loginModal');
+      if (m) m.classList.remove('hidden');
+      setTimeout(() => {
+        const userInput = document.getElementById('loginUser');
+        if (userInput) userInput.focus();
+      }, 80);
+    }
+    function closeLoginModal() {
+      const m = document.getElementById('loginModal');
+      if (m) m.classList.add('hidden');
+    }
+    function goToLogin() {
+      openLoginModal();
     }
 
     function logout() {
@@ -1461,18 +1495,16 @@
       state.auth = null;
       state.user = null;
       selectedSoldierUnit = '';
-      document.getElementById('loginPanel').classList.remove('hidden');
       document.getElementById('officerDashboard').classList.add('hidden');
       document.getElementById('soldiersLockMsg').classList.remove('hidden');
       document.getElementById('soldiersPanel').classList.add('hidden');
       document.getElementById('btnLogout').classList.add('hidden');
-      ['guest', 'officer', 'soldiers'].forEach(t => {
+      document.getElementById('btnHeaderLogin').classList.remove('hidden');
+      document.getElementById('tabBtn-guest').classList.remove('hidden');
+      ['officer', 'soldiers', 'units', 'users', 'guard'].forEach(t => {
         const btn = document.getElementById('tabBtn-' + t);
-        if (btn) btn.classList.remove('hidden');
+        if (btn) btn.classList.add('hidden');
       });
-      document.getElementById('tabBtn-units').classList.add('hidden');
-      document.getElementById('tabBtn-users').classList.add('hidden');
-      document.getElementById('tabBtn-guard').classList.add('hidden');
       document.getElementById('btnConfig').classList.add('hidden');
       document.getElementById('userBadge').classList.add('hidden');
       switchTab('guest');
