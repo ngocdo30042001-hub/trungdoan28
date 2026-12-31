@@ -273,8 +273,8 @@
           <div class="card rounded-2xl p-5">
             <h3 class="text-base font-extrabold text-green-900 uppercase mb-3">🔍 Tra Cứu Phiếu / E-Ticket</h3>
             <div class="flex gap-2">
-              <input id="lookupInput" type="text" placeholder="Nhập Mã phiếu hoặc SĐT..." class="flex-1 rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-green-700" />
-              <button onclick="lookupTicket()" class="army-camo-btn px-4 py-2 rounded-xl text-sm font-bold">Tra cứu</button>
+              <input id="lookupInput" type="search" oninput="onLookupInputChange()" onsearch="onLookupInputChange()" onkeydown="if(event.key==='Enter'){event.preventDefault();lookupTicket();}" placeholder="Nhập Mã phiếu hoặc SĐT..." class="flex-1 rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-green-700" />
+              <button type="button" onclick="lookupTicket()" class="army-camo-btn px-4 py-2 rounded-xl text-sm font-bold shrink-0">Tra cứu</button>
             </div>
             <div id="lookupResult" class="mt-4 space-y-3"></div>
           </div>
@@ -1413,16 +1413,48 @@
         saveLocal();
       }
 
-      showETicket(payload);
+      showETicket(payload, false);
       document.getElementById('visitForm').reset();
       document.getElementById('fDate').valueAsDate = new Date();
       playSound('success');
       alert('Gửi đăng ký thành công! Mã phiếu của bạn: ' + payload.MaPhieu);
     }
 
-    function showETicket(t) {
+    let _lookupRequestId = 0;
+    let _lastLookupQuery = '';
+    let _eticketFromLookup = false;
+
+    function hideETicket() {
+      _currentETicketCode = '';
+      _eticketFromLookup = false;
+      const etBox = document.getElementById('eticketBox');
+      if (etBox) etBox.classList.add('hidden');
+      const qrWrap = document.getElementById('etQrWrap');
+      if (qrWrap) qrWrap.classList.add('hidden');
+      const qrEl = document.getElementById('etQrCode');
+      if (qrEl) qrEl.innerHTML = '';
+    }
+
+    function clearLookupView(hideTicket = true) {
+      _lookupRequestId++; // Chặn phản hồi lookupTicket trả về muộn sau khi xóa/đổi SĐT
+      _lastLookupQuery = '';
+      _lookupCache = [];
+      const box = document.getElementById('lookupResult');
+      if (box) box.innerHTML = '';
+      if (hideTicket) hideETicket();
+    }
+
+    function onLookupInputChange() {
+      const val = (document.getElementById('lookupInput')?.value || '').trim().toLowerCase();
+      if (!val || (_lastLookupQuery && val !== _lastLookupQuery)) {
+        clearLookupView(_eticketFromLookup || !!_lastLookupQuery);
+      }
+    }
+
+    function showETicket(t, fromLookup = true) {
       if (!t) return;
       _currentETicketCode = String(t.MaPhieu || '');
+      _eticketFromLookup = !!fromLookup;
       const effStatus = getEffectiveStatus(t);
       document.getElementById('eticketBox').classList.remove('hidden');
       const st = document.getElementById('etStatus');
@@ -1457,8 +1489,14 @@
     }
 
     async function lookupTicket() {
-      const q = document.getElementById('lookupInput').value.trim().toLowerCase();
-      if (!q) return;
+      const inputEl = document.getElementById('lookupInput');
+      const q = (inputEl?.value || '').trim().toLowerCase();
+      if (!q) {
+        clearLookupView(true);
+        return;
+      }
+      const reqId = ++_lookupRequestId;
+      _lastLookupQuery = q;
       let found = [];
       if (state.gasUrl) {
         showLoading('Đang tra cứu phiếu...', 'Vui lòng đợi...');
@@ -1466,35 +1504,45 @@
           const res = await fetch(`${state.gasUrl}?action=lookupTicket&q=${encodeURIComponent(q)}`).then(r => r.json());
           if (res.ok) found = res.tickets || [];
         } finally {
-          hideLoading();
+          if (reqId === _lookupRequestId) hideLoading();
         }
       } else {
-        const qDigits = q.replace(/\D/g, '');
+        const isPhoneQuery = !/[a-z]/i.test(q);
+        const qDigits = isPhoneQuery ? normalizeZaloPhone(q) : '';
         found = state.visits.filter(v =>
-          String(v.MaPhieu || '').toLowerCase() === q ||
-          (qDigits && String(v.SDT_Khach || '').replace(/\D/g, '') === qDigits)
+          String(v.MaPhieu || '').trim().toLowerCase() === q ||
+          (qDigits && normalizeZaloPhone(v.SDT_Khach) === qDigits)
         );
       }
+
+      // Chặn race condition nếu người dùng đã xóa/đổi SĐT trong lúc chờ server
+      const curVal = (inputEl?.value || '').trim().toLowerCase();
+      if (reqId !== _lookupRequestId || curVal !== q) return;
+
       _lookupCache = found;
       const box = document.getElementById('lookupResult');
       if (found.length === 0) {
+        hideETicket();
         playSound('warning');
-        box.innerHTML = '<p class="text-xs text-red-600">Không tìm thấy phiếu phù hợp.</p>';
+        if (box) box.innerHTML = '<p class="text-xs text-red-600">Không tìm thấy phiếu phù hợp.</p>';
         return;
       }
-      box.innerHTML = found.map((t, i) => {
-        const eff = getEffectiveStatus(t);
-        return `
-        <div onclick="showETicket(_lookupCache[${i}])" class="cursor-pointer p-3 rounded-xl border border-green-200 bg-green-50 hover:bg-green-100 transition text-xs">
+      if (box) {
+        box.innerHTML = found.map((t, i) => {
+          const eff = getEffectiveStatus(t);
+          return `
+        <div onclick="showETicket(_lookupCache[${i}], true)" class="cursor-pointer p-3 rounded-xl border border-green-200 bg-green-50 hover:bg-green-100 transition text-xs">
           <div class="flex justify-between font-bold text-green-900"><span>${escHtml(t.MaPhieu)}</span><span>${escHtml(STATUS_LABELS[eff] || eff)}</span></div>
           <div class="text-slate-600 mt-0.5">${escHtml(t.TenQuanNhan)} • ${escHtml(formatUnitLabel(t.DaiDoi))} • ${escHtml(t.NgayTham)}</div>
         </div>`;
-      }).join('');
+        }).join('');
+      }
       // Tự động cập nhật ngay thẻ E-Ticket bên dưới (tránh hiển thị trạng thái cũ CHỜ DUYỆT)
       const matchedCurrent = _currentETicketCode ? found.find(t => String(t.MaPhieu) === _currentETicketCode) : null;
       playSound('notify');
-      if (matchedCurrent) showETicket(matchedCurrent);
-      else if (found.length === 1) showETicket(found[0]);
+      if (matchedCurrent) showETicket(matchedCurrent, true);
+      else if (found.length === 1) showETicket(found[0], true);
+      else hideETicket();
     }
 
     async function doLogin(e) {
@@ -1857,7 +1905,7 @@
       const item = state.visits.find(v => v.MaPhieu === maPhieu);
       if (item) {
         item.TrangThai = status;
-        if (_currentETicketCode === String(maPhieu)) showETicket(item);
+        if (_currentETicketCode === String(maPhieu)) showETicket(item, _eticketFromLookup);
       }
       saveLocal();
       renderDashboardUI();
