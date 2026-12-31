@@ -2095,9 +2095,21 @@
       const zaloButtons = _guardAdminsCache.length
         ? _guardAdminsCache.map((a, idx) => {
             const zPhone = normalizeZaloPhone(a.phone);
-            return zPhone
-              ? `<a href="https://zalo.me/${escHtml(zPhone)}" target="_blank" rel="noopener noreferrer" onclick="copyGateMsgByIdx(${idx})" class="block text-center w-full bg-blue-600 hover:bg-blue-700 text-white py-2.5 px-3 rounded-xl font-bold text-xs transition">💬 Gửi Zalo báo: ${escHtml(a.fullName)} (${escHtml(zPhone)})</a>`
-              : `<div class="text-[11px] text-slate-500">• ${escHtml(a.fullName)}: chưa có SĐT Zalo</div>`;
+            if (!zPhone) {
+              return `<div class="text-[11px] text-slate-500">• ${escHtml(a.fullName)}: chưa có SĐT Zalo</div>`;
+            }
+            const msgEncoded = encodeURIComponent(buildGateAlertMessage(v, a.fullName));
+            return `<div class="p-2.5 rounded-xl bg-white border border-slate-200 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-bold text-slate-800 text-xs">${escHtml(a.fullName)} (${escHtml(zPhone)})</span>
+                <button type="button" onclick="copyTextSafe('${escJs(zPhone)}'); showToast('Đã copy SĐT: ${escJs(zPhone)}')" class="text-[11px] font-bold text-slate-600 hover:text-green-800">Copy SĐT</button>
+              </div>
+              <div class="grid grid-cols-3 gap-1.5">
+                <a href="https://zalo.me/${escHtml(zPhone)}" target="_blank" rel="noopener noreferrer" onclick="copyGateMsgByIdx(${idx})" class="text-center bg-blue-600 hover:bg-blue-700 text-white py-2 px-2 rounded-lg font-bold text-[11px] transition">💬 Mở Zalo</a>
+                <a href="sms:${escHtml(zPhone)}?body=${msgEncoded}" class="text-center bg-emerald-600 hover:bg-emerald-700 text-white py-2 px-2 rounded-lg font-bold text-[11px] transition">✉️ Gửi SMS</a>
+                <a href="tel:${escHtml(zPhone)}" class="text-center bg-amber-600 hover:bg-amber-700 text-white py-2 px-2 rounded-lg font-bold text-[11px] transition">📞 Gọi điện</a>
+              </div>
+            </div>`;
           }).join('')
         : `<div class="text-[11px] text-red-600">Chưa có tài khoản cán bộ nào cho đơn vị ${escHtml(unitLabel)}.</div>`;
 
