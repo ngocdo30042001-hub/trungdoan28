@@ -58,7 +58,7 @@
 
       <div class="flex items-center gap-2">
         <span id="userBadge" class="hidden text-xs bg-black/30 px-3 py-1.5 rounded-lg border border-yellow-400/40 font-semibold text-yellow-200"></span>
-        <button onclick="openConfigModal()" class="text-xs bg-white/15 hover:bg-white/25 px-3 py-1.5 rounded-lg border border-white/25 font-medium">⚙ CSDL & Bảo mật</button>
+        <button id="btnConfig" onclick="openConfigModal()" class="hidden text-xs bg-white/15 hover:bg-white/25 px-3 py-1.5 rounded-lg border border-white/25 font-medium">⚙ CSDL & Bảo mật</button>
         <button id="btnLogout" onclick="logout()" class="hidden text-xs bg-red-600/80 hover:bg-red-700 px-3 py-1.5 rounded-lg font-semibold">Đăng xuất</button>
       </div>
     </div>
@@ -776,12 +776,60 @@
       return Date.now() > deadline.getTime() ? 'KHONG_THAM' : 'DA_DUYET';
     }
 
+    function normalizeZaloPhone(phone) {
+      let digits = String(phone || '').replace(/\D/g, '');
+      if (!digits) return '';
+      if (digits.startsWith('84') && digits.length >= 11) {
+        digits = '0' + digits.slice(2);
+      } else if (digits.length === 9 && !digits.startsWith('0')) {
+        digits = '0' + digits;
+      }
+      return digits;
+    }
+
+    function copyTextSafe(text) {
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).catch(() => fallbackCopyText(text));
+      } else {
+        fallbackCopyText(text);
+      }
+    }
+
+    function fallbackCopyText(text) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+      } catch (_) {}
+    }
+
+    function buildGateAlertMessage(v, adminName) {
+      const unitLabel = formatUnitLabel(v.DaiDoi);
+      return `🔔 [CỔNG E28] Thân nhân ${v.HoTenKhach} (${v.SoNguoiDiCung} người) đã xác nhận QR vào cổng thăm quân nhân ${v.TenQuanNhan} (${unitLabel}). Mã phiếu: ${v.MaPhieu}. Đề nghị đồng chí ${adminName || 'trực ban'} cho quân nhân ra đón người nhà!`;
+    }
+
+    function copyGateMsgByIdx(idx) {
+      const a = _guardAdminsCache[idx];
+      const v = _guardTicketCache;
+      if (!a || !v) return;
+      const msg = buildGateAlertMessage(v, a.fullName);
+      copyTextSafe(msg);
+      showToast('Đã copy tin nhắn báo cổng — đang mở Zalo ' + a.fullName);
+    }
+
     function openZaloVisit(phone, name, maPhieu, status, ngayTham, donViLabel) {
-      const cleanPhone = String(phone || '').replace(/\D/g, '');
+      const cleanPhone = normalizeZaloPhone(phone);
       if (!cleanPhone) return alert('Không có số điện thoại để mở Zalo.');
       const stText = status === 'DA_DUYET' ? 'ĐÃ ĐƯỢC PHÊ DUYỆT' : (status === 'DA_VAO_CONG' ? 'ĐÃ VÀO CỔNG' : (status === 'KHONG_THAM' ? 'ĐÃ DUYỆT NHƯNG QUÁ HẠN KHÔNG LÊN THĂM' : (status === 'TU_CHOI' ? 'CHƯA ĐƯỢC DUYỆT / TỪ CHỐI' : 'ĐANG CHỜ DUYỆT')));
       const msg = `Chào anh/chị ${name}. Phiếu đăng ký thăm quân nhân mã ${maPhieu} (${donViLabel}, ngày ${ngayTham}) ${stText}. Trân trọng!`;
-      if (navigator.clipboard) navigator.clipboard.writeText(msg).catch(() => {});
+      copyTextSafe(msg);
+      showToast('Đã copy mẫu tin — đang mở Zalo...');
       window.open(`https://zalo.me/${cleanPhone}`, '_blank');
     }
 
@@ -789,17 +837,16 @@
       const a = _guardAdminsCache[idx];
       const v = _guardTicketCache;
       if (!a || !v) return;
-      const cleanPhone = String(a.phone || '').replace(/\D/g, '');
+      const cleanPhone = normalizeZaloPhone(a.phone);
       if (!cleanPhone) return alert('Cán bộ này chưa có SĐT Zalo trong hệ thống.');
-      const unitLabel = formatUnitLabel(v.DaiDoi);
-      const msg = `🔔 [CỔNG E28] Thân nhân ${v.HoTenKhach} (${v.SoNguoiDiCung} người) đã xác nhận QR vào cổng thăm quân nhân ${v.TenQuanNhan} (${unitLabel}). Mã phiếu: ${v.MaPhieu}. Đề nghị đồng chí ${a.fullName} cho quân nhân ra đón người nhà!`;
-      if (navigator.clipboard) navigator.clipboard.writeText(msg).catch(() => {});
+      const msg = buildGateAlertMessage(v, a.fullName);
+      copyTextSafe(msg);
       showToast('Đã copy tin nhắn báo cổng — đang mở Zalo ' + a.fullName);
       window.open(`https://zalo.me/${cleanPhone}`, '_blank');
     }
 
     function openZaloSimple(phone) {
-      const cleanPhone = String(phone || '').replace(/\D/g, '');
+      const cleanPhone = normalizeZaloPhone(phone);
       if (!cleanPhone) return alert('Không có số điện thoại.');
       window.open(`https://zalo.me/${cleanPhone}`, '_blank');
     }
@@ -846,6 +893,7 @@
     }
 
     function openConfigModal() {
+      if (!state.user || state.user.role !== 'REGIMENT') return;
       document.getElementById('gasUrlInput').value = state.gasUrl;
       document.getElementById('aesKeyInput').value = state.aesKey;
       document.getElementById('configModal').classList.remove('hidden');
@@ -1111,6 +1159,7 @@
       document.getElementById('tabBtn-units').classList.toggle('hidden', state.user.role !== 'REGIMENT');
       document.getElementById('tabBtn-users').classList.toggle('hidden', state.user.role !== 'REGIMENT');
       document.getElementById('tabBtn-guard').classList.toggle('hidden', state.user.role !== 'REGIMENT');
+      document.getElementById('btnConfig').classList.toggle('hidden', state.user.role !== 'REGIMENT');
 
       await refreshDashboard();
     }
@@ -1132,6 +1181,7 @@
       document.getElementById('tabBtn-units').classList.add('hidden');
       document.getElementById('tabBtn-users').classList.add('hidden');
       document.getElementById('tabBtn-guard').classList.add('hidden');
+      document.getElementById('btnConfig').classList.add('hidden');
       document.getElementById('userBadge').classList.add('hidden');
       switchTab('guest');
     }
@@ -2043,16 +2093,28 @@
       const unitLabel = formatUnitLabel(v.DaiDoi);
       const box = document.getElementById('guardResult');
       const zaloButtons = _guardAdminsCache.length
-        ? _guardAdminsCache.map((a, idx) => a.phone
-            ? `<button onclick="openZaloGateAlertByIdx(${idx})" class="w-full bg-blue-600 hover:bg-blue-700 text-white py-2 rounded-xl font-bold text-xs">💬 Gửi Zalo báo: ${escHtml(a.fullName)} (${escHtml(a.phone)})</button>`
-            : `<div class="text-[11px] text-slate-500">• ${escHtml(a.fullName)}: chưa có SĐT Zalo</div>`
-          ).join('')
+        ? _guardAdminsCache.map((a, idx) => {
+            const zPhone = normalizeZaloPhone(a.phone);
+            return zPhone
+              ? `<a href="https://zalo.me/${escHtml(zPhone)}" target="_blank" rel="noopener noreferrer" onclick="copyGateMsgByIdx(${idx})" class="block text-center w-full bg-blue-600 hover:bg-blue-700 text-white py-2.5 px-3 rounded-xl font-bold text-xs transition">💬 Gửi Zalo báo: ${escHtml(a.fullName)} (${escHtml(zPhone)})</a>`
+              : `<div class="text-[11px] text-slate-500">• ${escHtml(a.fullName)}: chưa có SĐT Zalo</div>`;
+          }).join('')
         : `<div class="text-[11px] text-red-600">Chưa có tài khoản cán bộ nào cho đơn vị ${escHtml(unitLabel)}.</div>`;
 
+      const firstAdminName = _guardAdminsCache.length ? _guardAdminsCache[0].fullName : 'trực ban';
+      const previewMsg = buildGateAlertMessage(v, firstAdminName);
+      copyTextSafe(previewMsg);
       box.innerHTML = `
         <div class="font-extrabold text-sm text-blue-800">✅ ĐÃ XÁC NHẬN VÀO CỔNG — ${escHtml(v.MaPhieu)}</div>
-        <div class="text-slate-600">Chạm vào cán bộ đang trực bên dưới để mở Zalo (nội dung đã tự động soạn & copy sẵn):</div>
+        <div class="text-slate-600">Chạm vào cán bộ đang trực bên dưới để chuyển thẳng sang Zalo (nội dung đã tự copy sẵn, vào Zalo chỉ cần dán gửi):</div>
         <div class="space-y-2 pt-1">${zaloButtons}</div>
+        <div class="mt-2 p-2.5 rounded-lg bg-white border border-slate-200 text-[11px] text-slate-700">
+          <div class="flex items-center justify-between mb-1">
+            <strong class="text-slate-800">Nội dung đã copy sẵn:</strong>
+            <button type="button" onclick="copyTextSafe(this.dataset.msg); showToast('Đã copy lại nội dung báo cổng!')" data-msg="${escHtml(previewMsg)}" class="text-blue-700 font-bold hover:underline">📋 Copy lại</button>
+          </div>
+          <div>${escHtml(previewMsg)}</div>
+        </div>
       `;
     }
   </script>
