@@ -566,7 +566,7 @@
   <div id="toastBox" class="hidden fixed bottom-5 right-5 z-[70] bg-green-900 text-yellow-200 px-4 py-2.5 rounded-xl shadow-xl border border-yellow-400/60 text-xs font-bold"></div>
 
   <footer class="text-center text-[11px] text-slate-500 py-4 border-t border-slate-200 bg-white">
-    <strong>Trung Đoàn 28</strong>
+    <strong>Trung đoàn 28, Sư đoàn 10, Quân đoàn 34</strong>
   </footer>
 
   <script>
@@ -1202,6 +1202,12 @@
       return false;
     }
 
+    function canApproveVisit(v) {
+      if (!state.user || !v) return false;
+      if (state.user.role === 'GUARD') return false;
+      return String(v.DaiDoi || '').toUpperCase() === String(state.user.unitCode || '').toUpperCase();
+    }
+
     let _overQuotaByUnit = {};
     let _longNoVisitByUnit = {};
 
@@ -1332,9 +1338,10 @@
       document.getElementById('statSoldiers').textContent = mySoldiers.length;
 
       const roleText = {
-        REGIMENT: 'Cấp Trung đoàn (Trung đoàn 28): Toàn quyền xem, thống kê, quản lý đơn vị, tài khoản và duyệt phiếu.',
-        BATTALION: `Cấp Tiểu đoàn (${formatUnitLabel(state.user.unitCode)}): Quản lý và duyệt phiếu các Đại đội trực thuộc.`,
-        COMPANY: `Cấp Đại đội (${formatUnitLabel(state.user.unitCode)}): Chỉ xem, duyệt phiếu và quản lý quân số của đơn vị mình.`,
+        REGIMENT: 'Cấp Trung đoàn (Trung đoàn 28): Xem, thống kê, quản lý đơn vị, tài khoản và theo dõi phiếu các đơn vị trực thuộc.',
+        BATTALION: `Cấp Tiểu đoàn (${formatUnitLabel(state.user.unitCode)}): Xem, theo dõi phiếu và quản lý quân số các Đại đội trực thuộc.`,
+        COMPANY: `Cấp Đại đội (${formatUnitLabel(state.user.unitCode)}): Xem, trực tiếp duyệt phiếu và quản lý quân số của đơn vị mình.`,
+        PLATOON: `Cấp Trung đội (${formatUnitLabel(state.user.unitCode)}): Xem, trực tiếp duyệt phiếu và quản lý quân số của đơn vị mình.`,
         GUARD: 'Cấp Vệ binh cổng (Trung đoàn 28): Quét mã QR xác nhận thân nhân vào cổng và gửi Zalo báo đơn vị.'
       };
       document.getElementById('roleScopeInfo').textContent = 'Phạm vi phân quyền: ' + (roleText[state.user.role] || '');
@@ -1383,8 +1390,10 @@
         const uLabel = formatUnitLabel(v.DaiDoi);
         const eff = getEffectiveStatus(v);
         const actionBtns = eff === 'CHO_DUYET'
-          ? `<button onclick="updateStatus('${escJs(v.MaPhieu)}','DA_DUYET')" class="px-2 py-1 rounded bg-emerald-600 text-white font-bold hover:bg-emerald-700">Duyệt</button>
-             <button onclick="updateStatus('${escJs(v.MaPhieu)}','TU_CHOI')" class="px-2 py-1 rounded bg-red-600 text-white font-bold hover:bg-red-700">Từ chối</button>`
+          ? (canApproveVisit(v)
+              ? `<button onclick="updateStatus('${escJs(v.MaPhieu)}','DA_DUYET')" class="px-2 py-1 rounded bg-emerald-600 text-white font-bold hover:bg-emerald-700">Duyệt</button>
+                 <button onclick="updateStatus('${escJs(v.MaPhieu)}','TU_CHOI')" class="px-2 py-1 rounded bg-red-600 text-white font-bold hover:bg-red-700">Từ chối</button>`
+              : `<span class="text-[11px] text-slate-500 italic mr-1">Chỉ theo dõi</span>`)
           : `<span class="text-[11px] text-slate-400 italic mr-1">Đã xử lý</span>`;
         return `
           <tr class="hover:bg-green-50/50">
@@ -1404,6 +1413,10 @@
     }
 
     async function updateStatus(maPhieu, status) {
+      const targetVisit = state.visits.find(v => v.MaPhieu === maPhieu);
+      if (targetVisit && !canApproveVisit(targetVisit)) {
+        return alert(`Chỉ cán bộ trực tiếp quản lý ${formatUnitLabel(targetVisit.DaiDoi)} mới có quyền duyệt/từ chối phiếu này!`);
+      }
       if (state.gasUrl && state.auth) {
         showLoading('Đang cập nhật trạng thái...', 'Đang lưu kết quả duyệt phiếu...');
         let res;
@@ -2105,30 +2118,4 @@
                 <button type="button" onclick="copyTextSafe('${escJs(zPhone)}'); showToast('Đã copy SĐT: ${escJs(zPhone)}')" class="text-[11px] font-bold text-slate-600 hover:text-green-800">Copy SĐT</button>
               </div>
               <div class="grid grid-cols-3 gap-1.5">
-                <a href="https://zalo.me/${escHtml(zPhone)}" target="_blank" rel="noopener noreferrer" onclick="copyGateMsgByIdx(${idx})" class="text-center bg-blue-600 hover:bg-blue-700 text-white py-2 px-2 rounded-lg font-bold text-[11px] transition">💬 Mở Zalo</a>
-                <a href="sms:${escHtml(zPhone)}?body=${msgEncoded}" class="text-center bg-emerald-600 hover:bg-emerald-700 text-white py-2 px-2 rounded-lg font-bold text-[11px] transition">✉️ Gửi SMS</a>
-                <a href="tel:${escHtml(zPhone)}" class="text-center bg-amber-600 hover:bg-amber-700 text-white py-2 px-2 rounded-lg font-bold text-[11px] transition">📞 Gọi điện</a>
-              </div>
-            </div>`;
-          }).join('')
-        : `<div class="text-[11px] text-red-600">Chưa có tài khoản cán bộ nào cho đơn vị ${escHtml(unitLabel)}.</div>`;
-
-      const firstAdminName = _guardAdminsCache.length ? _guardAdminsCache[0].fullName : 'trực ban';
-      const previewMsg = buildGateAlertMessage(v, firstAdminName);
-      copyTextSafe(previewMsg);
-      box.innerHTML = `
-        <div class="font-extrabold text-sm text-blue-800">✅ ĐÃ XÁC NHẬN VÀO CỔNG — ${escHtml(v.MaPhieu)}</div>
-        <div class="text-slate-600">Chạm vào cán bộ đang trực bên dưới để chuyển thẳng sang Zalo (nội dung đã tự copy sẵn, vào Zalo chỉ cần dán gửi):</div>
-        <div class="space-y-2 pt-1">${zaloButtons}</div>
-        <div class="mt-2 p-2.5 rounded-lg bg-white border border-slate-200 text-[11px] text-slate-700">
-          <div class="flex items-center justify-between mb-1">
-            <strong class="text-slate-800">Nội dung đã copy sẵn:</strong>
-            <button type="button" onclick="copyTextSafe(this.dataset.msg); showToast('Đã copy lại nội dung báo cổng!')" data-msg="${escHtml(previewMsg)}" class="text-blue-700 font-bold hover:underline">📋 Copy lại</button>
-          </div>
-          <div>${escHtml(previewMsg)}</div>
-        </div>
-      `;
-    }
-  </script>
-</body>
-</html>
+                <a href="https://zalo.me/${escHtml(zPhone)}" target="_blank" rel="noopener n
