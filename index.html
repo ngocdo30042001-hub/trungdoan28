@@ -655,8 +655,8 @@
           <button type="button" onclick="stopQrScanner()" class="px-4 py-2.5 rounded-xl text-xs font-bold bg-slate-200 hover:bg-slate-300">⏹ Tắt</button>
         </div>
         <div class="flex gap-2 pt-2 border-t border-slate-200">
-          <input id="guardManualCode" type="text" placeholder="Hoặc nhập mã phiếu (E28-...)" class="flex-1 rounded-xl border border-slate-300 px-3 py-2 text-xs" />
-          <button type="button" onclick="guardLookup(document.getElementById('guardManualCode').value)" class="px-4 py-2 rounded-xl text-xs font-bold bg-green-900 text-yellow-200">Kiểm tra</button>
+          <input id="guardManualCode" type="search" oninput="onGuardCodeInputChange()" onsearch="onGuardCodeInputChange()" onkeydown="if(event.key==='Enter'){event.preventDefault();guardLookup(this.value);}" placeholder="Hoặc nhập mã phiếu (E28-...)" class="flex-1 rounded-xl border border-slate-300 px-3 py-2 text-xs outline-none focus:ring-2 focus:ring-green-700" />
+          <button type="button" onclick="guardLookup(document.getElementById('guardManualCode').value)" class="px-4 py-2 rounded-xl text-xs font-bold bg-green-900 text-yellow-200 shrink-0">Kiểm tra</button>
         </div>
         <div id="guardResult" class="hidden p-4 rounded-xl border-2 border-green-700 bg-green-50/50 text-xs space-y-2"></div>
       </div>
@@ -1134,7 +1134,7 @@
 
     function getEffectiveStatus(v) {
       if (!v) return 'CHO_DUYET';
-      const raw = String(v.TrangThai || 'CHO_DUYET').toUpperCase();
+      const raw = String(v.TrangThai || 'CHO_DUYET').trim().toUpperCase();
       if (raw !== 'DA_DUYET') return raw;
       const dateStr = String(v.NgayTham || '').trim().slice(0, 10);
       if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return raw;
@@ -1625,6 +1625,9 @@
 
     function logout() {
       stopQrScanner();
+      clearGuardResult();
+      const guardInputEl = document.getElementById('guardManualCode');
+      if (guardInputEl) guardInputEl.value = '';
       state.auth = null;
       state.user = null;
       selectedSoldierUnit = '';
@@ -3036,92 +3039,36 @@
         html5QrScanner.stop().catch(() => {});
       }
     }
-    async function guardLookup(code) {
-      code = String(code || '').trim();
-      if (!code) return;
-      let res;
-      if (state.gasUrl && state.auth) {
-        showLoading('Đang kiểm tra mã QR...', 'Đang đối chiếu với Google Sheets...');
-        try {
-          res = await fetch(state.gasUrl, {
-            method: 'POST',
-            body: JSON.stringify({ action: 'lookupForGuard', auth: state.auth, maPhieu: code })
-          }).then(r => r.json());
-        } finally {
-          hideLoading();
-        }
-        if (!res.ok) return alert(res.error);
-      } else {
-        const v = state.visits.find(x => String(x.MaPhieu || '').toLowerCase() === code.toLowerCase());
-        if (!v) { playSound('warning'); return alert('Không tìm thấy phiếu với mã: ' + code); }
-        res = {
-          ok: true,
-          ticket: v,
-          unitAdmins: DEMO_USERS.filter(u => u.unitCode === v.DaiDoi).map(u => ({ fullName: u.fullName, rank: u.rank, phone: u.phone, unitCode: u.unitCode }))
-        };
-      }
+    let _guardLookupRequestId = 0;
+    let _lastGuardQuery = '';
 
-      const v = res.ticket;
-      const admins = res.unitAdmins || [];
-      const uLabel = formatUnitLabel(v.DaiDoi);
-      const eff = getEffectiveStatus(v);
-      const okToEnter = eff === 'DA_DUYET' || eff === 'DA_VAO_CONG';
-      const statusHeadline = eff === 'DA_DUYET'
-        ? '✅ HỢP LỆ — ĐÃ PHÊ DUYỆT (CHỜ VÀO CỔNG)'
-        : (eff === 'DA_VAO_CONG'
-          ? '🔵 ĐÃ XÁC NHẬN VÀO CỔNG TRƯỚC ĐÓ'
-          : (eff === 'KHONG_THAM'
-            ? '⏰ QUÁ HẠN — ĐÃ ĐĂNG KÝ NHƯNG KHÔNG LÊN THĂM'
-            : '⛔ CHƯA ĐƯỢC DUYỆT (' + escHtml(STATUS_LABELS[eff] || eff) + ')'));
-      playSound(okToEnter ? 'checkin' : 'warning');
+    function clearGuardResult() {
+      _guardLookupRequestId++;
+      _lastGuardQuery = '';
+      _guardTicketCache = null;
+      _guardAdminsCache = [];
       const box = document.getElementById('guardResult');
-      box.classList.remove('hidden');
-      box.innerHTML = `
-        <div class="font-extrabold text-sm ${okToEnter ? 'text-emerald-800' : 'text-red-700'}">
-          ${statusHeadline}
-        </div>
-        <div><strong>Mã phiếu:</strong> ${escHtml(v.MaPhieu)}</div>
-        <div><strong>Đơn vị:</strong> ${escHtml(uLabel)}</div>
-        <div><strong>Quân nhân:</strong> ${escHtml(v.TenQuanNhan)}</div>
-        <div><strong>Khách:</strong> ${escHtml(v.HoTenKhach)} (${escHtml(v.SoNguoiDiCung)} người) • CCCD: ${escHtml(v.CCCD_Khach)}</div>
-        <div><strong>Cán bộ phụ trách (${escHtml(uLabel)}):</strong> ${admins.length ? admins.map(a => escHtml(`${a.fullName} (${a.phone || 'chưa có SĐT'})`)).join(', ') : 'Chưa cấu hình'}</div>
-        ${okToEnter ? `<button onclick="confirmGateCheckIn('${escJs(v.MaPhieu)}')" class="w-full mt-2 army-camo-btn py-2.5 rounded-xl font-bold text-xs">✅ Xác nhận cho vào cổng</button>` : ''}
-      `;
+      if (box) {
+        box.innerHTML = '';
+        box.className = 'hidden p-4 rounded-xl border-2 border-green-700 bg-green-50/50 text-xs space-y-2';
+      }
     }
-    async function confirmGateCheckIn(maPhieu) {
-      if (_guardTicketCache &&
-          String(_guardTicketCache.MaPhieu || '').trim().toLowerCase() === String(maPhieu || '').trim().toLowerCase() &&
-          String(_guardTicketCache.TrangThai || '').trim().toUpperCase() === 'DA_VAO_CONG') {
-        showToast('Phiếu này đã được xác nhận vào cổng.');
-        return;
-      }
-      let res;
-      if (state.gasUrl && state.auth) {
-        showLoading('Đang xác nhận vào cổng...', 'Vui lòng đợi...');
-        try {
-          res = await fetch(state.gasUrl, {
-            method: 'POST',
-            body: JSON.stringify({ action: 'checkInVisit', auth: state.auth, maPhieu })
-          }).then(r => r.json());
-        } finally {
-          hideLoading();
-        }
-        if (!res.ok) return alert(res.error);
-      } else {
-        const v = state.visits.find(x => String(x.MaPhieu || '').toLowerCase() === maPhieu.toLowerCase());
-        if (v) { v.TrangThai = 'DA_VAO_CONG'; saveLocal(); }
-        res = {
-          ok: true,
-          ticket: v,
-          unitAdmins: DEMO_USERS.filter(u => u.unitCode === v.DaiDoi).map(u => ({ fullName: u.fullName, rank: u.rank, phone: u.phone, unitCode: u.unitCode }))
-        };
-      }
 
-      _guardTicketCache = res.ticket;
-      _guardAdminsCache = res.unitAdmins || [];
-      const v = _guardTicketCache;
-      const unitLabel = formatUnitLabel(v.DaiDoi);
+    function onGuardCodeInputChange() {
+      const val = (document.getElementById('guardManualCode')?.value || '').trim().toLowerCase();
+      if (!val || (_lastGuardQuery && val !== _lastGuardQuery)) {
+        clearGuardResult();
+      }
+    }
+
+    function renderGuardCheckedInView(v, admins, opts = {}) {
       const box = document.getElementById('guardResult');
+      if (!box || !v) return;
+      _guardTicketCache = v;
+      _guardAdminsCache = admins || [];
+      const unitLabel = formatUnitLabel(v.DaiDoi);
+      const isFresh = !!opts.fresh;
+
       const zaloButtons = _guardAdminsCache.length
         ? _guardAdminsCache.map((a, idx) => {
             const zPhone = normalizeZaloPhone(a.phone);
@@ -3144,21 +3091,179 @@
         : `<div class="text-[11px] text-red-600">Chưa có tài khoản cán bộ nào cho đơn vị ${escHtml(unitLabel)}.</div>`;
 
       const firstAdminName = _guardAdminsCache.length ? _guardAdminsCache[0].fullName : 'trực ban';
-      playSound('checkin');
       const previewMsg = buildGateAlertMessage(v, firstAdminName);
-      copyTextSafe(previewMsg);
+      if (isFresh) {
+        copyTextSafe(previewMsg);
+      }
+
+      box.className = 'p-4 rounded-xl border-2 border-blue-600 bg-blue-50/70 text-xs space-y-2';
       box.innerHTML = `
-        <div class="font-extrabold text-sm text-blue-800">✅ ĐÃ XÁC NHẬN VÀO CỔNG — ${escHtml(v.MaPhieu)}</div>
-        <div class="text-slate-600">Chạm vào cán bộ đang trực bên dưới để chuyển thẳng sang Zalo (nội dung đã tự copy sẵn, vào Zalo chỉ cần dán gửi):</div>
+        <div class="font-extrabold text-sm text-blue-800">${isFresh ? '✅ ĐÃ XÁC NHẬN VÀO CỔNG' : '🔵 PHIẾU ĐÃ XÁC NHẬN VÀO CỔNG'} — ${escHtml(v.MaPhieu)}</div>
+        <div class="p-2.5 rounded-lg bg-white/90 border border-blue-200 space-y-1">
+          <div><strong>Đơn vị:</strong> ${escHtml(unitLabel)}</div>
+          <div><strong>Quân nhân:</strong> ${escHtml(v.TenQuanNhan)}</div>
+          <div><strong>Khách:</strong> ${escHtml(v.HoTenKhach)} (${escHtml(v.SoNguoiDiCung)} người) • CCCD: ${escHtml(v.CCCD_Khach)}</div>
+          ${v.NgayTham ? `<div><strong>Thời gian:</strong> ${escHtml(v.NgayTham)}${v.KhungGio ? ' • ' + escHtml(v.KhungGio) : ''}</div>` : ''}
+        </div>
+        <div class="text-slate-600">${isFresh ? 'Chạm vào cán bộ đang trực bên dưới để chuyển thẳng sang Zalo (nội dung đã tự copy sẵn, vào Zalo chỉ cần dán gửi):' : 'Phiếu này đã được xác nhận vào cổng trước đó nên không hiện nút xác nhận lại. Bạn vẫn có thể liên hệ nhanh cán bộ trực bên dưới:'}</div>
         <div class="space-y-2 pt-1">${zaloButtons}</div>
         <div class="mt-2 p-2.5 rounded-lg bg-white border border-slate-200 text-[11px] text-slate-700">
           <div class="flex items-center justify-between mb-1">
-            <strong class="text-slate-800">Nội dung đã copy sẵn:</strong>
+            <strong class="text-slate-800">${isFresh ? 'Nội dung đã copy sẵn:' : 'Mẫu tin báo cổng:'}</strong>
             <button type="button" onclick="copyTextSafe(this.dataset.msg); showToast('Đã copy lại nội dung báo cổng!')" data-msg="${escHtml(previewMsg)}" class="text-blue-700 font-bold hover:underline">📋 Copy lại</button>
           </div>
           <div>${escHtml(previewMsg)}</div>
         </div>
       `;
+    }
+
+    async function guardLookup(code) {
+      code = String(code || '').trim();
+      const inputEl = document.getElementById('guardManualCode');
+      if (!code) {
+        clearGuardResult();
+        return;
+      }
+      if (inputEl && inputEl.value.trim() !== code) {
+        inputEl.value = code;
+      }
+
+      const codeLower = code.toLowerCase();
+      const reqId = ++_guardLookupRequestId;
+      _lastGuardQuery = codeLower;
+
+      let res;
+      if (state.gasUrl && state.auth) {
+        showLoading('Đang kiểm tra mã QR...', 'Đang đối chiếu với Google Sheets...');
+        try {
+          res = await fetch(state.gasUrl, {
+            method: 'POST',
+            body: JSON.stringify({ action: 'lookupForGuard', auth: state.auth, maPhieu: code })
+          }).then(r => r.json());
+        } finally {
+          if (reqId === _guardLookupRequestId) hideLoading();
+        }
+        const curVal = (inputEl?.value || '').trim().toLowerCase();
+        if (reqId !== _guardLookupRequestId || curVal !== codeLower) return;
+        if (!res.ok) {
+          clearGuardResult();
+          playSound('warning');
+          return alert(res.error);
+        }
+      } else {
+        const v = state.visits.find(x => String(x.MaPhieu || '').toLowerCase() === codeLower);
+        if (!v) {
+          clearGuardResult();
+          playSound('warning');
+          return alert('Không tìm thấy phiếu với mã: ' + code);
+        }
+        res = {
+          ok: true,
+          ticket: v,
+          unitAdmins: DEMO_USERS.filter(u => u.unitCode === v.DaiDoi).map(u => ({ fullName: u.fullName, rank: u.rank, phone: u.phone, unitCode: u.unitCode }))
+        };
+      }
+
+      const curValAfter = (inputEl?.value || '').trim().toLowerCase();
+      if (reqId !== _guardLookupRequestId || curValAfter !== codeLower) return;
+
+      const v = res.ticket;
+      const admins = res.unitAdmins || [];
+      _guardTicketCache = v;
+      _guardAdminsCache = admins;
+
+      const uLabel = formatUnitLabel(v.DaiDoi);
+      const eff = getEffectiveStatus(v);
+
+      if (eff === 'DA_VAO_CONG') {
+        playSound('notify');
+        renderGuardCheckedInView(v, admins, { fresh: false });
+        return;
+      }
+
+      const isApproved = eff === 'DA_DUYET';
+      const statusHeadline = isApproved
+        ? '✅ HỢP LỆ — ĐÃ PHÊ DUYỆT (CHỜ VÀO CỔNG)'
+        : (eff === 'KHONG_THAM'
+          ? '⏰ QUÁ HẠN — ĐÃ ĐĂNG KÝ NHƯNG KHÔNG LÊN THĂM'
+          : '⛔ CHƯA ĐƯỢC DUYỆT (' + escHtml(STATUS_LABELS[eff] || eff) + ')');
+      playSound(isApproved ? 'checkin' : 'warning');
+
+      const box = document.getElementById('guardResult');
+      box.className = isApproved
+        ? 'p-4 rounded-xl border-2 border-green-700 bg-green-50/50 text-xs space-y-2'
+        : 'p-4 rounded-xl border-2 border-red-500 bg-red-50/60 text-xs space-y-2';
+      box.innerHTML = `
+        <div class="font-extrabold text-sm ${isApproved ? 'text-emerald-800' : 'text-red-700'}">
+          ${statusHeadline}
+        </div>
+        <div><strong>Mã phiếu:</strong> ${escHtml(v.MaPhieu)}</div>
+        <div><strong>Đơn vị:</strong> ${escHtml(uLabel)}</div>
+        <div><strong>Quân nhân:</strong> ${escHtml(v.TenQuanNhan)}</div>
+        <div><strong>Khách:</strong> ${escHtml(v.HoTenKhach)} (${escHtml(v.SoNguoiDiCung)} người) • CCCD: ${escHtml(v.CCCD_Khach)}</div>
+        <div><strong>Cán bộ phụ trách (${escHtml(uLabel)}):</strong> ${admins.length ? admins.map(a => escHtml(`${a.fullName} (${a.phone || 'chưa có SĐT'})`)).join(', ') : 'Chưa cấu hình'}</div>
+        ${isApproved ? `<button onclick="confirmGateCheckIn('${escJs(v.MaPhieu)}')" class="w-full mt-2 army-camo-btn py-2.5 rounded-xl font-bold text-xs">✅ Xác nhận cho vào cổng</button>` : ''}
+      `;
+    }
+
+    async function confirmGateCheckIn(maPhieu) {
+      if (_guardTicketCache &&
+          String(_guardTicketCache.MaPhieu || '').trim().toLowerCase() === String(maPhieu || '').trim().toLowerCase() &&
+          getEffectiveStatus(_guardTicketCache) === 'DA_VAO_CONG') {
+        playSound('notify');
+        renderGuardCheckedInView(_guardTicketCache, _guardAdminsCache, { fresh: false });
+        showToast('Phiếu này đã được xác nhận vào cổng.');
+        return;
+      }
+      let res;
+      if (state.gasUrl && state.auth) {
+        showLoading('Đang xác nhận vào cổng...', 'Vui lòng đợi...');
+        try {
+          res = await fetch(state.gasUrl, {
+            method: 'POST',
+            body: JSON.stringify({ action: 'checkInVisit', auth: state.auth, maPhieu })
+          }).then(r => r.json());
+        } finally {
+          hideLoading();
+        }
+        if (!res.ok) { playSound('warning'); return alert(res.error); }
+      } else {
+        const v = state.visits.find(x => String(x.MaPhieu || '').toLowerCase() === String(maPhieu || '').toLowerCase());
+        if (!v) {
+          clearGuardResult();
+          playSound('warning');
+          return alert('Không tìm thấy phiếu với mã: ' + maPhieu);
+        }
+        v.TrangThai = 'DA_VAO_CONG';
+        saveLocal();
+        res = {
+          ok: true,
+          ticket: v,
+          unitAdmins: DEMO_USERS.filter(u => u.unitCode === v.DaiDoi).map(u => ({ fullName: u.fullName, rank: u.rank, phone: u.phone, unitCode: u.unitCode }))
+        };
+      }
+
+      const checkedTicket = res.ticket;
+      if (checkedTicket) {
+        const localIdx = state.visits.findIndex(x => String(x.MaPhieu || '').toLowerCase() === String(checkedTicket.MaPhieu || '').toLowerCase());
+        if (localIdx >= 0) {
+          state.visits[localIdx].TrangThai = checkedTicket.TrangThai || 'DA_VAO_CONG';
+          saveLocal();
+        }
+        if (_currentETicketCode === String(checkedTicket.MaPhieu || '')) {
+          showETicket(checkedTicket, _eticketFromLookup);
+        }
+      }
+
+      playSound('checkin');
+      const curInput = (document.getElementById('guardManualCode')?.value || '').trim().toLowerCase();
+      if (!curInput || curInput !== String(checkedTicket?.MaPhieu || maPhieu || '').trim().toLowerCase()) {
+        clearGuardResult();
+        showToast('Đã xác nhận vào cổng mã ' + (checkedTicket?.MaPhieu || maPhieu));
+        return;
+      }
+
+      renderGuardCheckedInView(checkedTicket, res.unitAdmins || [], { fresh: true });
     }
   </script>
 </body>
