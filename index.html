@@ -412,7 +412,7 @@
                   <th class="p-2.5">Khách / SĐT</th>
                   <th class="p-2.5">Ngày / Giờ thăm</th>
                   <th class="p-2.5">Trạng thái</th>
-                  <th class="p-2.5 rounded-tr-lg text-center">Thao tác & Zalo</th>
+                  <th class="p-2.5 rounded-tr-lg text-center">Thao tác & Liên hệ</th>
                 </tr>
               </thead>
               <tbody id="visitsTableBody" class="divide-y divide-slate-200"></tbody>
@@ -753,6 +753,20 @@
       <div id="alertModalBody" class="overflow-y-auto text-xs space-y-2 pr-1"></div>
       <div class="flex justify-end pt-2 border-t">
         <button onclick="document.getElementById('alertModal').classList.add('hidden')" class="px-4 py-1.5 rounded-xl text-xs font-bold bg-slate-200 hover:bg-slate-300">Đóng</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- VISIT CONTACT MODAL (SAU KHI DUYỆT / TỪ CHỐI PHIẾU) -->
+  <div id="visitContactModal" class="hidden fixed inset-0 bg-black/55 backdrop-blur-[2px] z-50 flex items-center justify-center p-4" onclick="if(event.target===this) closeVisitContactModal()">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl border-2 border-green-800/30 space-y-3 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b pb-2.5 gap-2">
+        <h3 id="visitContactModalTitle" class="font-extrabold text-emerald-800 text-sm uppercase">✅ Đã duyệt phiếu — Liên hệ thân nhân</h3>
+        <button type="button" onclick="closeVisitContactModal()" class="text-slate-400 hover:text-slate-700 font-bold text-lg px-2 py-0.5 rounded-lg hover:bg-slate-100" aria-label="Đóng">✕</button>
+      </div>
+      <div id="visitContactModalBody" class="space-y-3 text-xs"></div>
+      <div class="flex justify-end pt-2 border-t">
+        <button type="button" onclick="closeVisitContactModal()" class="px-4 py-1.5 rounded-xl text-xs font-bold bg-slate-200 hover:bg-slate-300">Đóng</button>
       </div>
     </div>
   </div>
@@ -1196,11 +1210,103 @@
       showToast('Đã copy tin nhắn báo cổng — đang mở Zalo ' + a.fullName);
     }
 
+    function buildVisitNoticeMessage(name, maPhieu, status, ngayTham, donViLabel) {
+      const stText = status === 'DA_DUYET' ? 'ĐÃ ĐƯỢC PHÊ DUYỆT' : (status === 'DA_VAO_CONG' ? 'ĐÃ VÀO CỔNG' : (status === 'KHONG_THAM' ? 'ĐÃ DUYỆT NHƯNG QUÁ HẠN KHÔNG LÊN THĂM' : (status === 'TU_CHOI' ? 'CHƯA ĐƯỢC DUYỆT / TỪ CHỐI' : 'ĐANG CHỜ DUYỆT')));
+      return `Chào anh/chị ${name}. Phiếu đăng ký thăm quân nhân mã ${maPhieu} (${donViLabel}, ngày ${ngayTham}) ${stText}. Trân trọng!`;
+    }
+
+    function buildSmsHref(rawPhone, messageText) {
+      const cleanPhone = normalizeZaloPhone(rawPhone);
+      if (!cleanPhone) return '';
+      if (!messageText) return `sms:${cleanPhone}`;
+      const ua = navigator.userAgent || '';
+      const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      const sep = isIOS ? '&' : '?';
+      return `sms:${cleanPhone}${sep}body=${encodeURIComponent(messageText)}`;
+    }
+
+    function copyVisitSmsHint(msg) {
+      if (msg) copyTextSafe(msg);
+      playSound('notify');
+      showToast('Đang mở ứng dụng SMS (đã copy sẵn mẫu tin)...');
+    }
+
+    let _visitContactMsgCache = '';
+
+    function copyVisitMsgFromModal(isSms) {
+      if (_visitContactMsgCache) copyTextSafe(_visitContactMsgCache);
+      playSound('notify');
+      showToast(isSms ? 'Đang mở ứng dụng SMS (đã copy sẵn mẫu tin)...' : 'Đã copy mẫu tin — đang mở Zalo...');
+    }
+
+    function closeVisitContactModal() {
+      const modal = document.getElementById('visitContactModal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    function openVisitContactModal(v, status) {
+      if (!v) return;
+      const modal = document.getElementById('visitContactModal');
+      const titleEl = document.getElementById('visitContactModalTitle');
+      const bodyEl = document.getElementById('visitContactModalBody');
+      if (!modal || !titleEl || !bodyEl) return;
+
+      const eff = status || getEffectiveStatus(v);
+      const uLabel = formatUnitLabel(v.DaiDoi);
+      const cleanPhone = normalizeZaloPhone(v.SDT_Khach);
+      const msg = buildVisitNoticeMessage(v.HoTenKhach, v.MaPhieu, eff, v.NgayTham, uLabel);
+      _visitContactMsgCache = msg;
+      const smsHref = buildSmsHref(cleanPhone, msg);
+
+      const isApproved = eff === 'DA_DUYET';
+      const isRejected = eff === 'TU_CHOI';
+      titleEl.textContent = isApproved
+        ? '✅ Đã duyệt phiếu — Liên hệ thân nhân'
+        : (isRejected ? '⚠️ Đã từ chối phiếu — Liên hệ thân nhân' : '📞 Liên hệ thân nhân');
+      titleEl.className = 'font-extrabold text-sm uppercase ' + (isApproved ? 'text-emerald-800' : (isRejected ? 'text-red-700' : 'text-green-900'));
+
+      const boxColor = isApproved
+        ? 'bg-emerald-50/80 border-emerald-200'
+        : (isRejected ? 'bg-red-50/80 border-red-200' : 'bg-slate-50 border-slate-200');
+
+      const contactBtnsHtml = cleanPhone
+        ? `<div class="grid grid-cols-3 gap-2">
+            <a href="https://zalo.me/${escHtml(cleanPhone)}" target="_blank" rel="noopener noreferrer" onclick="copyVisitMsgFromModal(false)" class="text-center bg-blue-600 hover:bg-blue-700 text-white py-2.5 px-2 rounded-xl font-bold text-xs transition">💬 Mở Zalo</a>
+            <a href="${escHtml(smsHref)}" onclick="copyVisitMsgFromModal(true)" class="text-center bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 px-2 rounded-xl font-bold text-xs transition">✉️ Gửi SMS</a>
+            <a href="tel:${escHtml(cleanPhone)}" class="text-center bg-amber-600 hover:bg-amber-700 text-white py-2.5 px-2 rounded-xl font-bold text-xs transition">📞 Gọi điện</a>
+          </div>`
+        : `<div class="p-2.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 text-xs">⚠️ Phiếu này chưa có số điện thoại thân nhân hợp lệ để mở Zalo, SMS hoặc gọi điện.</div>`;
+
+      bodyEl.innerHTML = `
+        <div class="p-3 rounded-xl border ${boxColor} space-y-1 text-xs">
+          <div><strong>Mã phiếu:</strong> <span class="font-bold text-green-900">${escHtml(v.MaPhieu)}</span></div>
+          <div><strong>Đơn vị:</strong> ${escHtml(uLabel)}</div>
+          <div><strong>Quân nhân:</strong> ${escHtml(v.TenQuanNhan)}</div>
+          <div class="flex items-center justify-between gap-2">
+            <span><strong>Thân nhân:</strong> ${escHtml(v.HoTenKhach)}${cleanPhone ? ` (${escHtml(cleanPhone)})` : ''}</span>
+            ${cleanPhone ? `<button type="button" onclick="copyTextSafe('${escJs(cleanPhone)}'); showToast('Đã copy SĐT: ${escJs(cleanPhone)}')" class="text-[11px] font-bold text-slate-600 hover:text-green-800 shrink-0">Copy SĐT</button>` : ''}
+          </div>
+          ${v.NgayTham ? `<div><strong>Ngày thăm:</strong> ${escHtml(v.NgayTham)}${v.KhungGio ? ' • ' + escHtml(v.KhungGio) : ''}</div>` : ''}
+        </div>
+        <p class="text-[11px] text-slate-600">Chạm nút bên dưới để báo kết quả cho thân nhân. Nếu SĐT chưa đăng ký Zalo, hãy dùng <strong>Gửi SMS</strong> hoặc <strong>Gọi điện</strong>:</p>
+        ${contactBtnsHtml}
+        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-[11px] text-slate-700">
+          <div class="flex items-center justify-between mb-1">
+            <strong class="text-slate-800">Mẫu tin nhắn báo kết quả:</strong>
+            <button type="button" onclick="copyTextSafe(this.dataset.msg); showToast('Đã copy lại mẫu tin!')" data-msg="${escHtml(msg)}" class="text-blue-700 font-bold hover:underline">📋 Copy lại</button>
+          </div>
+          <div>${escHtml(msg)}</div>
+        </div>
+      `;
+
+      copyTextSafe(msg);
+      modal.classList.remove('hidden');
+    }
+
     function openZaloVisit(phone, name, maPhieu, status, ngayTham, donViLabel) {
       const cleanPhone = normalizeZaloPhone(phone);
       if (!cleanPhone) return alert('Không có số điện thoại để mở Zalo.');
-      const stText = status === 'DA_DUYET' ? 'ĐÃ ĐƯỢC PHÊ DUYỆT' : (status === 'DA_VAO_CONG' ? 'ĐÃ VÀO CỔNG' : (status === 'KHONG_THAM' ? 'ĐÃ DUYỆT NHƯNG QUÁ HẠN KHÔNG LÊN THĂM' : (status === 'TU_CHOI' ? 'CHƯA ĐƯỢC DUYỆT / TỪ CHỐI' : 'ĐANG CHỜ DUYỆT')));
-      const msg = `Chào anh/chị ${name}. Phiếu đăng ký thăm quân nhân mã ${maPhieu} (${donViLabel}, ngày ${ngayTham}) ${stText}. Trân trọng!`;
+      const msg = buildVisitNoticeMessage(name, maPhieu, status, ngayTham, donViLabel);
       copyTextSafe(msg);
       playSound('notify');
       showToast('Đã copy mẫu tin — đang mở Zalo...');
@@ -1936,8 +2042,18 @@
           ? (canApproveVisit(v)
               ? `<button onclick="updateStatus('${escJs(v.MaPhieu)}','DA_DUYET')" class="px-2 py-1 rounded bg-emerald-600 text-white font-bold hover:bg-emerald-700">Duyệt</button>
                  <button onclick="updateStatus('${escJs(v.MaPhieu)}','TU_CHOI')" class="px-2 py-1 rounded bg-red-600 text-white font-bold hover:bg-red-700">Từ chối</button>`
-              : `<span class="text-[11px] text-slate-500 italic mr-1">Chỉ theo dõi</span>`)
-          : `<span class="text-[11px] text-slate-400 italic mr-1">Đã xử lý</span>`;
+              : `<span class="text-[11px] text-slate-500 italic">Chỉ theo dõi</span>`)
+          : `<span class="text-[11px] text-slate-400 italic">Đã xử lý</span>`;
+        const cleanPhone = normalizeZaloPhone(v.SDT_Khach);
+        const contactMsg = buildVisitNoticeMessage(v.HoTenKhach, v.MaPhieu, eff, v.NgayTham, uLabel);
+        const smsHref = buildSmsHref(cleanPhone, contactMsg);
+        const zaloBtnHtml = cleanPhone
+          ? `<button type="button" onclick="openZaloVisit('${escJs(v.SDT_Khach)}','${escJs(v.HoTenKhach)}','${escJs(v.MaPhieu)}','${escJs(eff)}','${escJs(v.NgayTham)}','${escJs(uLabel)}')" class="px-2 py-1 rounded bg-blue-600 text-white font-bold hover:bg-blue-700" title="Tự copy mẫu tin & mở Zalo">Zalo</button>`
+          : `<span class="px-2 py-1 rounded bg-slate-200 text-slate-500 font-bold cursor-not-allowed" title="Không có SĐT hợp lệ">Zalo</span>`;
+        const extraContactBtns = (eff !== 'CHO_DUYET' && cleanPhone)
+          ? `<a href="${escHtml(smsHref)}" data-msg="${escHtml(contactMsg)}" onclick="copyVisitSmsHint(this.dataset.msg)" class="inline-block px-2 py-1 rounded bg-emerald-600 text-white font-bold hover:bg-emerald-700" title="Gửi SMS báo kết quả (dự phòng khi không có Zalo)">SMS</a>
+             <a href="tel:${escHtml(cleanPhone)}" class="inline-block px-2 py-1 rounded bg-amber-600 text-white font-bold hover:bg-amber-700" title="Gọi điện trực tiếp cho thân nhân">Gọi</a>`
+          : '';
         return `
           <tr class="hover:bg-green-50/50">
             <td class="p-2.5 font-bold text-green-900">${escHtml(v.MaPhieu)}</td>
@@ -1946,9 +2062,12 @@
             <td class="p-2.5"><strong>${escHtml(v.HoTenKhach)}</strong><br/><span class="text-slate-500">${escHtml(v.SDT_Khach)}</span></td>
             <td class="p-2.5">${escHtml(v.NgayTham)}<br/><span class="text-slate-500">${escHtml(v.KhungGio)}</span></td>
             <td class="p-2.5">${badges[eff] || escHtml(eff)}</td>
-            <td class="p-2.5 text-center space-x-1 whitespace-nowrap">
-              ${actionBtns}
-              <button onclick="openZaloVisit('${escJs(v.SDT_Khach)}','${escJs(v.HoTenKhach)}','${escJs(v.MaPhieu)}','${escJs(eff)}','${escJs(v.NgayTham)}','${escJs(uLabel)}')" class="px-2 py-1 rounded bg-blue-600 text-white font-bold hover:bg-blue-700" title="Tự copy mẫu tin & mở Zalo">Zalo</button>
+            <td class="p-2.5 text-center whitespace-nowrap">
+              <div class="inline-flex items-center justify-center gap-1">
+                ${actionBtns}
+                ${zaloBtnHtml}
+                ${extraContactBtns}
+              </div>
             </td>
           </tr>
         `;
@@ -2004,6 +2123,9 @@
       renderDashboardUI();
       playSound(status === 'DA_DUYET' ? 'success' : 'warning');
       showToast('Đã cập nhật trạng thái phiếu!');
+      if (item && (status === 'DA_DUYET' || status === 'TU_CHOI')) {
+        openVisitContactModal(item, status);
+      }
     }
 
     function renderChart(myVisits) {
