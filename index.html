@@ -1105,34 +1105,86 @@
       return hasNonCompany ? 'Các đơn vị trực thuộc Trung đoàn 28' : 'Các Đại đội trực thuộc Trung đoàn 28';
     }
 
-    function buildUnitPackages(unitsList) {
+    function inferBattalionCode(unit) {
+      if (!unit) return '';
+      const parent = String(unit.DonViCapTren || '').trim().toUpperCase();
+      if (parent && parent !== 'E28') return parent;
+      const code = String(unit.MaDonVi || '').trim().toUpperCase();
+      const mCode = code.match(/-D(\d+)$/i);
+      if (mCode) return 'D' + mCode[1];
+      const name = String(unit.TenDonVi || '').trim();
+      const mName = name.match(/-\s*D(\d+)$/i);
+      if (mName) return 'D' + mName[1];
+      return '';
+    }
+
+    function buildUnitPackages(unitsList, options = {}) {
       const list = Array.isArray(unitsList) ? unitsList : [];
+      const refList = Array.isArray(options.referenceUnits)
+        ? options.referenceUnits
+        : (typeof getMergedUnits === 'function' ? getMergedUnits() : []);
       const placed = new Set();
       const groups = [];
 
+      // Xây dựng danh mục Tiểu đoàn tham chiếu để vẫn đóng gói đúng ngay cả khi list chỉ chứa Đại đội / Trung đội
+      const batMetaMap = new Map();
+      const batInListMap = new Map();
+      refList.forEach(u => {
+        if (String(u.CapDonVi || '').toUpperCase() === 'BATTALION') {
+          const code = String(u.MaDonVi || '').trim().toUpperCase();
+          if (code) batMetaMap.set(code, u);
+        }
+      });
+      list.forEach(u => {
+        if (String(u.CapDonVi || '').toUpperCase() === 'BATTALION') {
+          const code = String(u.MaDonVi || '').trim().toUpperCase();
+          if (code) {
+            batMetaMap.set(code, u);
+            batInListMap.set(code, u);
+          }
+        }
+      });
+
+      // Xác định tất cả mã Tiểu đoàn xuất hiện trong list (kể cả suy luận từ DonViCapTren hoặc hậu tố -D1/-D2/-D3)
+      const neededBatCodes = new Set(batInListMap.keys());
+      list.forEach(u => {
+        const lvl = String(u.CapDonVi || '').toUpperCase();
+        if (lvl === 'REGIMENT' || lvl === 'BATTALION') return;
+        const bCode = inferBattalionCode(u);
+        if (bCode && (batMetaMap.has(bCode) || /^D\d+$/i.test(bCode))) {
+          neededBatCodes.add(bCode);
+        }
+      });
+
       // 1. Các Tiểu đoàn & đơn vị trực thuộc (Tiểu đoàn 1, 2, 3, ...)
-      const battalions = list
-        .filter(u => String(u.CapDonVi || '').toUpperCase() === 'BATTALION')
-        .slice()
+      const battalionEntries = Array.from(neededBatCodes)
+        .map(bCode => batMetaMap.get(bCode) || { MaDonVi: bCode, TenDonVi: formatUnitLabel(bCode), CapDonVi: 'BATTALION', DonViCapTren: 'E28' })
         .sort(compareUnitNatural);
-      battalions.forEach(b => {
+
+      battalionEntries.forEach(b => {
         const bCode = String(b.MaDonVi || '').trim().toUpperCase();
-        placed.add(bCode);
+        const batInList = batInListMap.get(bCode) || null;
+        if (batInList) placed.add(bCode);
         const children = list
           .filter(u => {
             const c = String(u.MaDonVi || '').trim().toUpperCase();
             if (placed.has(c)) return false;
-            return String(u.DonViCapTren || '').trim().toUpperCase() === bCode;
+            const lvl = String(u.CapDonVi || '').toUpperCase();
+            if (lvl === 'REGIMENT' || lvl === 'BATTALION') return false;
+            return inferBattalionCode(u) === bCode;
           })
           .sort(compareUnitNatural);
         children.forEach(ch => placed.add(String(ch.MaDonVi || '').trim().toUpperCase()));
-        groups.push({
-          id: 'GRP_BAT_' + bCode,
-          kind: 'BATTALION',
-          parentCode: bCode,
-          title: b.TenDonVi || formatUnitLabel(bCode),
-          units: [b, ...children]
-        });
+        const groupUnits = batInList ? [batInList, ...children] : children;
+        if (groupUnits.length > 0) {
+          groups.push({
+            id: 'GRP_BAT_' + bCode,
+            kind: 'BATTALION',
+            parentCode: bCode,
+            title: b.TenDonVi || formatUnitLabel(bCode),
+            units: groupUnits
+          });
+        }
       });
 
       // 2. Các Đại đội / đơn vị trực thuộc Trung đoàn 28 (C14, C15, ...)
